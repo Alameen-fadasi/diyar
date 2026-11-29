@@ -341,6 +341,7 @@ function filtered(){
   if(f.verified)r=r.filter(p=>p.verified);
   if(f.furn)r=r.filter(p=>p.furn);
   if(f.top)r=r.filter(p=>avg(p)>=4);
+  if(f.vid)r=r.filter(p=>(p.videos||[]).length);
   const so={new:(a,b)=>a.days-b.days,low:(a,b)=>a.price-b.price,high:(a,b)=>b.price-a.price,area:(a,b)=>(a.price/a.area)-(b.price/b.area),rate:(a,b)=>avg(b)-avg(a)}[U.sort];
   return r.sort(so);
 }
@@ -354,7 +355,7 @@ function card(p){
   <div class="thumb">${img(p)}${p.photos&&p.photos.length>1?`<span class="badge">${nf(p.photos.length)} صور</span>`:''}${p.videos&&p.videos.length?'<span class="vtag">▶ فيديو</span>':''}</div>
   <div><div class="ttl">${esc(p.title)}</div>
    <div class="loc">${esc(p.hood)}، ${esc(CN[p.city])} · ${ago(p.days)}</div>
-   <div class="tags"><span class="tag">${esc(TYPES[p.type])}</span>${p.verified?'<span class="tag v">موثّق</span>':''}${power?`<span class="tag">${power}</span>`:''}${p.furn?'<span class="tag">مفروش</span>':''}</div>
+   <div class="tags"><span class="tag">${esc(TYPES[p.type])}</span>${p.verified?'<span class="tag v">موثّق</span>':''}${power?`<span class="tag">${power}</span>`:''}${p.furn?'<span class="tag">مفروش</span>':''}${(p.videos||[]).length?'<span class="tag v">▶ جولة فيديو</span>':''}</div>
    <div class="specs">${p.beds?`<span>${nf(p.beds)} غرف</span>`:''}${p.baths?`<span>${nf(p.baths)} حمام</span>`:''}<span>${nf(p.area)} م²</span></div>
    <div class="price">${money(p.price)}${per}</div>${starTxt(p)}</div>
   <button class="fav" data-fav="${esc(p.id)}" aria-pressed="${fav}" aria-label="حفظ في المفضلة"><svg width="22" height="22" viewBox="0 0 24 24" fill="${fav?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></button>
@@ -365,7 +366,7 @@ function renderHome(){
   const chips=`<div class="chips" role="group" aria-label="المدن">${[{id:'all',n:'كل المدن'},...CITIES].map(c=>`<button class="chip" data-city="${c.id}" aria-pressed="${U.city===c.id}">${c.n}</button>`).join('')}</div>`;
   if(U.tab==='req')return chips+renderReqs();
   const cats=`<div class="cats" role="group" aria-label="الأقسام">${CATS.map(([k,n,d])=>`<button class="cat" data-cat="${k}" aria-pressed="${k===''?!U.f.type.length:(U.f.type.length===1&&U.f.type[0]===k)}"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="1.8" stroke-linejoin="round">${d}</svg></i>${n}</button>`).join('')}</div>`;
-  const f=U.f,qf=`<div class="qf"><button data-qf="price" aria-pressed="${!!(f.min||f.max)}">السعر${f.min||f.max?': '+(f.min||'0')+'–'+(f.max||'∞')+' ألف':''}</button><button data-qf="beds" aria-pressed="${!!f.beds}">${f.beds?nf(f.beds)+'+ غرف':'الغرف'}</button><button data-qf="svc" aria-pressed="${!!f.svc.length}">الكهرباء والمويه${f.svc.length?' ('+nf(f.svc.length)+')':''}</button><button data-qf="ver" aria-pressed="${f.verified}">موثّق</button><button data-qf="furn" aria-pressed="${f.furn}">مفروش</button><button data-qf="top" aria-pressed="${!!f.top}">★ 4 فأكثر</button>${fcount()||U.hood||U.q||U.bounds?'<button class="clr" data-qf="clear">مسح البحث</button>':''}</div>`;
+  const f=U.f,qf=`<div class="qf"><button data-qf="price" aria-pressed="${!!(f.min||f.max)}">السعر${f.min||f.max?': '+(f.min||'0')+'–'+(f.max||'∞')+' ألف':''}</button><button data-qf="beds" aria-pressed="${!!f.beds}">${f.beds?nf(f.beds)+'+ غرف':'الغرف'}</button><button data-qf="svc" aria-pressed="${!!f.svc.length}">الكهرباء والمويه${f.svc.length?' ('+nf(f.svc.length)+')':''}</button><button data-qf="ver" aria-pressed="${f.verified}">موثّق</button><button data-qf="furn" aria-pressed="${f.furn}">مفروش</button><button data-qf="vid" aria-pressed="${!!f.vid}">▶ فيه فيديو</button><button data-qf="top" aria-pressed="${!!f.top}">★ 4 فأكثر</button>${fcount()||U.hood||U.q||U.bounds?'<button class="clr" data-qf="clear">مسح البحث</button>':''}</div>`;
   const r=filtered();
   const bar=`<div class="bar"><span class="count">${nf(r.length)} عقار</span>
    <select class="sel" id="sort" aria-label="الترتيب"><option value="new">الأحدث</option><option value="low">الأقل سعراً</option><option value="high">الأعلى سعراً</option><option value="area">الأرخص للمتر</option><option value="rate">الأعلى تقييماً</option></select>
@@ -511,6 +512,7 @@ function detail(id){
    <div class="dprice" style="margin-top:8px">${money(p.price)} ${p.deal==='rent'?`<small style="font-size:16px;color:var(--mute);font-weight:400">/ ${PAY[p.pay]||'شهري'}</small>`:''}</div>
    ${S.cur==='sdg'?`<div class="loc">حوالي $${nf(Math.round(p.price/S.rate))} بسعر ${nf(+S.rate)} ج للدولار</div>`:''}
    <div class="grid2">${p.beds?`<div class="stat"><small>غرف النوم</small><b>${nf(p.beds)}</b></div>`:''}${p.baths?`<div class="stat"><small>الحمامات</small><b>${nf(p.baths)}</b></div>`:''}<div class="stat"><small>المساحة</small><b>${nf(p.area)} م²</b></div><div class="stat"><small>سعر المتر</small><b>${money(p.price/p.area)}</b></div>${p.deal==='rent'?`<div class="stat"><small>طريقة الدفع</small><b>${PAY[p.pay]||'شهري'}</b></div>`:''}<div class="stat"><small>الحالة</small><b>${p.furn?'مفروش':'غير مفروش'}</b></div></div>
+   ${(p.videos||[]).length?'':`<div class="sec" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>ما في فيديو لهذا العقار. اطلب من المعلن جولة فيديو قبل ما تقرر.</span><a class="btn wa" style="display:grid;place-items:center;text-decoration:none;height:42px" href="${wa}?text=${encodeURIComponent('السلام عليكم، شفت إعلانك في تطبيق ديار: '+p.title+'. ممكن ترسل لي فيديو للسكن أو نعمل مكالمة فيديو أشوف فيها البيت؟')}" target="_blank" rel="noopener">اطلب جولة فيديو</a></div>`}
    <div class="sec"><h3>الخدمات والكهرباء والمويه</h3><div class="svc">${Object.entries(SVCS).map(([k,v])=>`<div class="${p.svc.includes(k)?'yes':'no'}">${p.svc.includes(k)?'✓':'–'} <span>${v}</span></div>`).join('')}</div></div>
    <div class="sec"><h3>الموقع</h3><div class="loc">${esc(p.hood)}، ${esc(CN[p.city])}</div><div class="minimap" id="dmap"></div><a class="maphint" href="https://www.google.com/maps?q=${pLL(p).join(',')}" target="_blank" rel="noopener">افتح في خرائط جوجل للاتجاهات</a></div><div class="sec"><h3>الوصف</h3><p style="margin:0">${esc(p.desc)}</p></div>
    <div class="sec owner"><div class="av">${esc(p.owner.trim()[0]||'؟')}</div><div style="flex:1"><b>${esc(p.owner)}</b><div class="loc">${esc(p.otype)}${p.verified?' · رقم موثّق':''} · ${esc(p.phone)}</div></div></div>
@@ -553,7 +555,7 @@ function renderAdd(){
     <label class="f">الخدمات المتوفرة</label><div class="opts">${Object.entries(SVCS).map(([k,v])=>o(k,v,d.svc.includes(k),'data-ds')).join('')}${o('f','مفروش',d.furn,'data-dfu')}</div>`,
    `<label class="f">صور العقار (حتى 8)</label><label class="drop" for="aPics">📷 اضغط لاختيار صور من جهازك</label><input id="aPics" type="file" accept="image/*" multiple hidden>
     <div class="photos">${d.photos.map((u,i)=>`<div><img src="${esc(u)}" alt=""><button data-rmp="${i}" aria-label="حذف الصورة">×</button></div>`).join('')}</div>
-    <label class="f">فيديو جولة داخل العقار (حتى 2، أقل من 50 ميجا)</label><label class="drop" for="aVid">🎥 اضغط لاختيار فيديو</label><input id="aVid" type="file" accept="video/*" hidden>
+    <label class="f">فيديو جولة داخل العقار ${d.deal==='rent'?'<span style="color:var(--red)">(إلزامي للإيجار)</span>':''} – صوّر كل الغرف والحمام والمطبخ (حتى 2، أقل من 50 ميجا)</label><label class="drop" for="aVid">🎥 اضغط لاختيار فيديو</label><input id="aVid" type="file" accept="video/*" hidden>
     <div class="photos">${(d.videos||[]).map((k,i)=>`<div class="vid">▶<button data-rmv="${i}" aria-label="حذف الفيديو">×</button></div>`).join('')}</div>
     <label class="f" for="aDesc">الوصف</label><textarea class="in" id="aDesc" placeholder="الطابق، الحالة، القرب من الخدمات...">${esc(d.desc)}</textarea>`,
    `<label class="f">المعلن</label><div class="opts">${['مالك','سمسار','مكتب'].map(v=>o(v,v,d.otype===v,'data-do')).join('')}</div>
@@ -571,6 +573,7 @@ function readAdd(){const d=draft,v=id=>{const e=$('#'+id);return e?e.value.trim(
   const b=v('aBeds'),ba=v('aBaths');if(b!==null)d.beds=+b||0;if(ba!==null)d.baths=+ba||0;}
 function validate(){const d=draft;
   if(step===0&&!d.hood)return 'اكتب اسم الحي';
+  if(step===2&&d.deal==='rent'&&!(d.videos||[]).length)return 'لازم تضيف فيديو للعقار عشان المستأجر يشوف السكن قبل ما يسكن';
   if(step===1){if(!d.title)return 'اكتب عنوان الإعلان';if(!(+d.price>0))return 'اكتب السعر بالأرقام';if(!(+d.area>0))return 'اكتب المساحة'}
   if(step===3){if(!d.owner)return 'اكتب الاسم';if(d.phone.replace(/\D/g,'').length<9)return 'رقم الهاتف غير صحيح'}
   return '';}
@@ -597,7 +600,7 @@ document.addEventListener('click',async e=>{
   if(D.cat!==undefined){U.f.type=D.cat?[D.cat]:[];U.sel='';render();return}
   if(D.unsel!==undefined){U.sel='';render();return}
   if(D.area){const b=lmap.getBounds();U.bounds=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()];U.mv={c:lmap.getCenter(),z:lmap.getZoom()};U.sel='';render();toast('النتائج داخل المنطقة الظاهرة');return}
-  if(D.qf){const f=U.f;if(D.qf==='ver')f.verified=!f.verified;else if(D.qf==='top')f.top=!f.top;else if(D.qf==='furn')f.furn=!f.furn;else if(D.qf==='clear'){U.f={type:[],min:'',max:'',beds:0,svc:[],verified:false,furn:false};U.hood='';U.q='';U.bounds=null;U.mv=null}else{filters();return}render();return}
+  if(D.qf){const f=U.f;if(D.qf==='ver')f.verified=!f.verified;else if(D.qf==='top')f.top=!f.top;else if(D.qf==='vid')f.vid=!f.vid;else if(D.qf==='furn')f.furn=!f.furn;else if(D.qf==='clear'){U.f={type:[],min:'',max:'',beds:0,svc:[],verified:false,furn:false};U.hood='';U.q='';U.bounds=null;U.mv=null}else{filters();return}render();return}
   if(D.fav){e.stopPropagation();const i=S.favs.indexOf(D.fav);i<0?S.favs.push(D.fav):S.favs.splice(i,1);save();toast(i<0?'أضيف للمفضلة':'أزيل من المفضلة');if($('#sheet').classList.contains('on'))detail(D.fav);render();return}
   if(D.open&&D.open!=='preview'){detail(D.open);return}
   if(D.mapcity){U.city=D.mapcity;U.hood='';U.bounds=null;U.mv=null;render();return}
