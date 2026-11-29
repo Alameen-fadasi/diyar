@@ -555,7 +555,7 @@ function renderAdd(){
     <label class="f">الخدمات المتوفرة</label><div class="opts">${Object.entries(SVCS).map(([k,v])=>o(k,v,d.svc.includes(k),'data-ds')).join('')}${o('f','مفروش',d.furn,'data-dfu')}</div>`,
    `<label class="f">صور العقار (حتى 8)</label><label class="drop" for="aPics">📷 اضغط لاختيار صور من جهازك</label><input id="aPics" type="file" accept="image/*" multiple hidden>
     <div class="photos">${d.photos.map((u,i)=>`<div><img src="${esc(u)}" alt=""><button data-rmp="${i}" aria-label="حذف الصورة">×</button></div>`).join('')}</div>
-    <label class="f">فيديو جولة داخل العقار ${d.deal==='rent'?'<span style="color:var(--red)">(إلزامي للإيجار)</span>':''} – صوّر كل الغرف والحمام والمطبخ (حتى 2، أقل من 50 ميجا)</label><label class="drop" for="aVid">🎥 اضغط لاختيار فيديو</label><input id="aVid" type="file" accept="video/*" hidden>
+    <label class="f">فيديو جولة داخل العقار <span style="color:var(--mute);font-weight:400">(اختياري، وننصح فيه: صوّر الغرف والحمام والمطبخ)</span></label><label class="drop" for="aVid">🎥 اضغط لاختيار فيديو أو أكثر</label><input id="aVid" type="file" accept="video/*" multiple hidden>
     <div class="photos">${(d.videos||[]).map((k,i)=>`<div class="vid">▶<button data-rmv="${i}" aria-label="حذف الفيديو">×</button></div>`).join('')}</div>
     <label class="f" for="aDesc">الوصف</label><textarea class="in" id="aDesc" placeholder="الطابق، الحالة، القرب من الخدمات...">${esc(d.desc)}</textarea>`,
    `<label class="f">المعلن</label><div class="opts">${['مالك','سمسار','مكتب'].map(v=>o(v,v,d.otype===v,'data-do')).join('')}</div>
@@ -573,7 +573,6 @@ function readAdd(){const d=draft,v=id=>{const e=$('#'+id);return e?e.value.trim(
   const b=v('aBeds'),ba=v('aBaths');if(b!==null)d.beds=+b||0;if(ba!==null)d.baths=+ba||0;}
 function validate(){const d=draft;
   if(step===0&&!d.hood)return 'اكتب اسم الحي';
-  if(step===2&&d.deal==='rent'&&!(d.videos||[]).length)return 'لازم تضيف فيديو للعقار عشان المستأجر يشوف السكن قبل ما يسكن';
   if(step===1){if(!d.title)return 'اكتب عنوان الإعلان';if(!(+d.price>0))return 'اكتب السعر بالأرقام';if(!(+d.area>0))return 'اكتب المساحة'}
   if(step===3){if(!d.owner)return 'اكتب الاسم';if(d.phone.replace(/\D/g,'').length<9)return 'رقم الهاتف غير صحيح'}
   return '';}
@@ -637,7 +636,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',async e=>{
   if(e.target.id==='aCity'&&draft){draft.city=e.target.value;if(mini)mini.setView(cityLL(draft.city),13)}
   if(e.target.id==='sort'){U.sort=e.target.value;render()}
-  if(e.target.id==='aVid'){readAdd();const f=e.target.files[0];if(!f)return;draft.videos=draft.videos||[];if(draft.videos.length>=2){toast('الحد فيديوهين');return}if(f.size>50*1024*1024){toast('الفيديو أكبر من 50 ميجا');return}try{const k='v'+Date.now();await putMedia(k,f);draft.videos.push(k);toast('تمت إضافة الفيديو')}catch(_){toast('تعذّر حفظ الفيديو')}renderAdd()}
+  if(e.target.id==='aVid'){readAdd();const fs=[...e.target.files];if(!fs.length)return;draft.videos=draft.videos||[];for(const f of fs){try{const k='v'+Date.now()+Math.random().toString(36).slice(2,6);await putMedia(k,f);draft.videos.push(k)}catch(_){toast('تعذّر حفظ الفيديو، المساحة في الجوال ما كافية');break}}toast('تمت إضافة الفيديو');renderAdd()}
   if(e.target.id==='aPics'){readAdd();const fs=[...e.target.files].slice(0,8-draft.photos.length);for(const f of fs){const u=await shrink(f);if(u)draft.photos.push(u)}renderAdd()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet();if(e.key==='Enter'&&e.target.matches('.card'))detail(e.target.dataset.open)});
