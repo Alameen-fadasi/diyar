@@ -10,6 +10,11 @@ permissions:
   pages: write
   id-token: write
 
+# one deploy at a time; a newer push waits for the previous one
+concurrency:
+  group: diyar-build
+  cancel-in-progress: false
+
 jobs:
   # 1) Publish the app screens (index.html) to GitHub Pages.
   #    The installed app loads them from there, so updates reach phones without reinstalling.
