@@ -459,7 +459,7 @@ let LF=null,lfTried=false,tilesOK=null,lmap=null,mini=null;
 function loadLF(){if(LF||lfTried)return Promise.resolve(LF);lfTried=true;return new Promise(res=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';sc.onload=()=>{LF=window.L;res(LF)};sc.onerror=()=>res(null);document.head.appendChild(sc);setTimeout(()=>res(LF),6000)})}
 const cityLL=id=>{const c=CITIES.find(x=>x.id===id)||CITIES[0];return [c.lat,c.lon]};
 const pLL=p=>(p.lat&&p.lng)?[+p.lat,+p.lng]:cityLL(p.city);
-function tiles(m){const t=LF.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>'}).addTo(m);
+function tiles(m){const t=LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
   if(tilesOK===null){let ok=0;t.on('tileload',()=>{ok=1;tilesOK=true});setTimeout(()=>{if(!ok&&tilesOK===null){tilesOK=false;render()}},4500)}return t}
 let MYLL=null;
 function realMap(){
