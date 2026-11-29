@@ -127,7 +127,27 @@ class MainActivity : AppCompatActivity() {
         })
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
-        else web.loadUrl(if (remoteUrl.isNotEmpty()) remoteUrl else localUrl)
+        else web.loadUrl(freshUrl())
+    }
+
+    // add a changing number so phones never get an old cached copy of the screens
+    private fun freshUrl(): String =
+        if (remoteUrl.isEmpty()) localUrl
+        else remoteUrl + (if (remoteUrl.contains("?")) "&" else "?") + "t=" + System.currentTimeMillis()
+
+    private var pausedAt = 0L
+
+    override fun onPause() {
+        super.onPause()
+        pausedAt = System.currentTimeMillis()
+    }
+
+    // back after 10+ minutes away -> load the newest version
+    override fun onResume() {
+        super.onResume()
+        if (pausedAt > 0 && remoteUrl.isNotEmpty() && System.currentTimeMillis() - pausedAt > 10 * 60 * 1000) {
+            web.loadUrl(freshUrl())
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
