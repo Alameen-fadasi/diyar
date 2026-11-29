@@ -310,7 +310,24 @@ let U={tab:'rent',view:'home',city:'all',hood:'',q:'',sort:'new',mode:'map',boun
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const all=()=>[...S.mine,...SAMPLE];
+/* ---------- server (Supabase): shared listings, reviews, requests, photos and videos ---------- */
+const SB='https://gzhezavycqrshbxjrhww.supabase.co',SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd6aGV6YXZ5Y3Fyc2hieGpyaHd3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjY0MzEsImV4cCI6MjExMTU0MjQzMX0.92S4Xd9ek8Dfq3Dnuwzl4WqCaDqDOGTfZmS8sIqV_dQ';
+async function sb(path,opt={}){const r=await fetch(SB+path,Object.assign({},opt,{headers:Object.assign({apikey:SK,Authorization:'Bearer '+SK},opt.headers||{})}));if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,160));const t=await r.text();return t?JSON.parse(t):null}
+const rpc=(fn,args)=>sb('/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)});
+let SV=[],SR=[],online=null;
+const dAgo=t=>Math.max(0,Math.floor((Date.now()-new Date(t))/864e5));
+const fromRow=x=>({id:x.id,deal:x.deal,type:x.type,city:x.city,hood:x.hood,title:x.title,price:+x.price,pay:x.pay,beds:x.beds||0,baths:x.baths||0,area:x.area||0,svc:x.svc||[],verified:false,otype:x.otype,owner:x.owner,phone:x.phone,days:dAgo(x.created_at),furn:!!x.furn,desc:x.descr||'',views:x.views||0,photos:x.photos||[],videos:x.videos||[],lat:x.lat,lng:x.lng,floor:x.floor,age:x.age,street:x.street,status:x.status||'',server:true,revs:[]});
+async function syncServer(){try{
+  const [L,R,Q]=await Promise.all([sb('/rest/v1/listings?select=id,created_at,deal,type,city,hood,title,price,pay,beds,baths,area,svc,furn,otype,owner,phone,descr,lat,lng,floor,age,street,photos,videos,views,status&order=created_at.desc&limit=1000'),sb('/rest/v1/reviews?select=listing_id,stars,name,body,created_at&order=created_at.desc&limit=5000'),sb('/rest/v1/requests?select=id,city,type,beds,max,name,note,created_at&order=created_at.desc&limit=300')]);
+  const by={};R.forEach(x=>{(by[x.listing_id]=by[x.listing_id]||[]).push({s:x.stars,t:x.body||'—',n:x.name,d:dAgo(x.created_at)})});
+  SV=L.map(fromRow);SV.forEach(p=>p.revs=by[p.id]||[]);
+  SR=Q.map(q=>({id:'s'+q.id,city:q.city,type:q.type,beds:q.beds,max:+q.max,name:q.name,note:q.note,days:dAgo(q.created_at)}));
+  online=true;try{localStorage.setItem('diyar.cache',JSON.stringify({L,R,Q}))}catch(_){}
+}catch(e){online=false;if(!SV.length){try{const c=JSON.parse(localStorage.getItem('diyar.cache')||'null');if(c){SV=c.L.map(fromRow)}}catch(_){}}}
+  if(typeof render==='function'&&!$('#sheet').classList.contains('on'))render()}
+const showSamples=()=>SV.length<5;
+const mineList=()=>[...SV.filter(p=>S.tok&&S.tok[p.id]),...S.mine];
+const all=()=>[...SV,...S.mine,...(showSamples()?SAMPLE:[])];
 const nf=n=>n.toLocaleString('ar-EG');
 const revs=p=>[...(S.reviews[p.id]||[]),...(p.revs||[])];
 const avg=p=>{const v=revs(p);return v.length?v.reduce((a,x)=>a+x.s,0)/v.length:0};
@@ -482,14 +499,14 @@ function applySug(x){
   if(x.k!=='type'){S.recent=[x,...S.recent.filter(y=>JSON.stringify(y)!==JSON.stringify(x))].slice(0,5);save()}
   U.bounds=null;U.mv=null;U.view='home';if(U.tab==='req')U.tab='rent';closeSheet();render()}
 function renderReqs(){
-  const r=[...S.reqs,...REQS0].filter(q=>U.city==='all'||q.city===U.city);
+  const r=[...SR,...S.reqs,...(SR.length<3?REQS0:[])].filter(q=>U.city==='all'||q.city===U.city);
   return `<div class="bar"><span class="count">${nf(r.length)} طلب · الملاك يتواصلون مع الباحثين مباشرة</span><button class="btn gold" data-go="reqnew" style="height:40px">أضف طلبك</button></div>
   <div class="list">${r.map(q=>`<div class="req"><b>${esc(TYPES[q.type])}${q.beds?' · '+nf(q.beds)+' غرف':''} في ${esc(CN[q.city])}</b><span class="price">حتى ${money(q.max)} <small>شهرياً</small></span><span>${esc(q.note)}</span><span class="loc">${esc(q.name)} · ${ago(q.days||0)}</span>${(()=>{const n=all().filter(p=>p.deal==='rent'&&p.city===q.city&&p.type===q.type&&p.beds>=(q.beds||0)&&p.price<=q.max).length;return n?`<button class="match" data-match="${esc(q.id)}">${nf(n)} عقار مطابق ←</button>`:'<span class="loc">ما في عقار مطابق حالياً</span>'})()}</div>`).join('')}</div>`;
 }
 function renderFavs(){const r=all().filter(p=>S.favs.includes(p.id));
   return `<h2 style="margin:6px 0 12px">المفضلة</h2>`+(r.length?`<div class="list">${r.map(card).join('')}</div>`:`<div class="empty"><b>لا توجد عقارات مفضلة</b>اضغط على القلب في أي إعلان لحفظه هنا.<br><br><button class="btn" data-go="home">تصفّح العقارات</button></div>`)}
 function renderMine(){
-  return `<h2 style="margin:6px 0 12px">إعلاناتي</h2>`+(S.mine.length?`<div class="list">${S.mine.map(p=>card(p).replace('</article>',`<div class="mine" style="grid-column:1/-1"><span class="loc">${nf(p.views||0)} مشاهدة</span><button data-edit="${esc(p.id)}">تعديل</button><button data-st="${esc(p.id)}">${p.status?'إعادة التفعيل':(p.deal==='rent'?'تم التأجير':'تم البيع')}</button><button data-del="${esc(p.id)}">حذف</button></div></article>`)).join('')}</div>`:`<div class="empty"><b>ما نشرت أي إعلان بعد</b>انشر عقارك ليظهر للباحثين في كل المدن، مجاناً.<br><br><button class="btn gold" data-go="add">أضف إعلانك</button></div>`)}
+  return `<h2 style="margin:6px 0 12px">إعلاناتي</h2>`+(mineList().length?`<div class="list">${mineList().map(p=>card(p).replace('</article>',`<div class="mine" style="grid-column:1/-1"><span class="loc">${nf(p.views||0)} مشاهدة</span><button data-edit="${esc(p.id)}">تعديل</button><button data-st="${esc(p.id)}">${p.status?'إعادة التفعيل':(p.deal==='rent'?'تم التأجير':'تم البيع')}</button><button data-del="${esc(p.id)}">حذف</button></div></article>`)).join('')}</div>`:`<div class="empty"><b>ما نشرت أي إعلان بعد</b>انشر عقارك ليظهر للباحثين في كل المدن، مجاناً.<br><br><button class="btn gold" data-go="add">أضف إعلانك</button></div>`)}
 function renderMore(){
   const rows=CITIES.map(c=>{const g=all().filter(p=>p.city===c.id&&p.deal==='rent'&&p.beds>0&&!p.status);return {n:c.n,v:g.length?g.reduce((a,p)=>a+p.price/p.beds,0)/g.length:0,k:g.length}}).filter(x=>x.k).sort((a,b)=>b.v-a.v);
   const mx=Math.max(...rows.map(x=>x.v));
@@ -500,7 +517,7 @@ function renderMore(){
    <button data-go="alerts"><span><b>تنبيهاتي</b><small>${nf(S.alerts.length)} بحث محفوظ</small></span><span>‹</span></button>
    <button data-contract="x"><span><b>عقد إيجار جاهز</b><small>جهّز عقد مكتوب بين المؤجر والمستأجر</small></span><span>‹</span></button>
    <button data-go="tips"><span><b>نصائح قبل الإيجار أو الشراء</b><small>شهادة البحث، العقد، المقدم</small></span><span>‹</span></button>
-  </div><p class="note">الإعلانات المعروضة بيانات تجريبية لعرض التطبيق.</p>`;
+  </div><p class="note">${online===false?'بدون اتصال بالإنترنت: تعرض آخر نسخة محفوظة. ':''}${showSamples()?'تظهر إعلانات تجريبية لين يكتمل نشر 5 إعلانات حقيقية.':''}</p>`;
 }
 
 function render(){
@@ -522,12 +539,12 @@ const head=t=>`<div class="phead"><b>${t}</b><button class="x" data-close aria-l
 
 function detail(id){
   const p=all().find(x=>x.id===id);if(!p)return;
-  if(!p.sample){p.views=(p.views||0)+1;save()}
+  if(p.server){p.views=(p.views||0)+1;rpc('bump_view',{lid:p.id}).catch(()=>{})}else if(!p.sample){p.views=(p.views||0)+1;save()}
   const n=Math.max(1,(p.photos||[]).length);
   const wa='https://wa.me/249'+p.phone.replace(/\D/g,'').replace(/^0/,'');
   const sim=all().filter(x=>x.id!==p.id&&x.deal===p.deal&&x.city===p.city).slice(0,3);
   openSheet(head(esc(TYPES[p.type])+' · '+esc(CN[p.city]))+`<div class="pbody">
-   <div class="gal">${(p.videos||[]).map(k=>`<div><video data-vid="${esc(k)}" controls playsinline preload="metadata"></video></div>`).join('')}${Array.from({length:n},(_,i)=>`<div>${img(p,i,1)}</div>`).join('')}</div>
+   <div class="gal">${(p.videos||[]).map(k=>/^https?:/.test(k)?`<div><video src="${esc(k)}" controls playsinline preload="metadata"></video></div>`:`<div><video data-vid="${esc(k)}" controls playsinline preload="metadata"></video></div>`).join('')}${Array.from({length:n},(_,i)=>`<div>${img(p,i,1)}</div>`).join('')}</div>
    ${(p.videos||[]).length+(p.photos||[]).length>1?`<div class="loc" style="margin-top:4px">${(p.videos||[]).length?nf(p.videos.length)+' فيديو · ':''}${nf((p.photos||[]).length)} صور · اسحب للمزيد</div>`:''}
    <h2 class="dtitle">${esc(p.title)}</h2>${starTxt(p)}<div class="loc">${esc(p.hood)}، ${esc(CN[p.city])} · ${ago(p.days)} · ${nf(p.views||0)} مشاهدة</div>
    <div class="dprice" style="margin-top:8px">${money(p.price)} ${per(p)?`<small style="font-size:16px;color:var(--mute);font-weight:400">/ ${per(p)}</small>`:''}</div>
@@ -650,9 +667,20 @@ function validate(){const d=draft;
   if(step===1){if(!d.title)return 'اكتب عنوان الإعلان';if(!(+d.price>0))return 'اكتب السعر بالأرقام';if(!(+d.area>0))return 'اكتب المساحة'}
   if(step===3){if(!d.owner)return 'اكتب الاسم';if(d.phone.replace(/\D/g,'').length<9)return 'رقم الهاتف غير صحيح'}
   return '';}
-function publish(){const d=draft;d.price=+d.price;d.area=+d.area;
-  if(d.id){S.mine=S.mine.map(p=>p.id===d.id?d:p)}else{Object.assign(d,{id:'m'+Date.now(),days:0,views:0,verified:false});S.mine.unshift(d)}
-  save();draft=null;step=0;closeSheet();U.view='mine';render();toast('تم نشر إعلانك');}
+const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
+async function publish(){const d=draft;d.price=+d.price;d.area=+d.area;
+  const btn=$('#aNext');if(btn){btn.disabled=true;btn.textContent='جاري النشر...'}
+  try{
+    const id=d.server?d.id:'L'+Date.now().toString(36)+rid().slice(0,8),tok=d.server?S.tok[d.id]:rid();
+    const up=async(path,blob,ct)=>{await sb('/storage/v1/object/media/'+path,{method:'POST',headers:{'Content-Type':ct},body:blob});return SB+'/storage/v1/object/public/media/'+path};
+    const photos=[];for(let i=0;i<d.photos.length;i++){const u=d.photos[i];if(/^https?:/.test(u)){photos.push(u);continue}if(btn)btn.textContent='رفع الصور '+nf(i+1)+' من '+nf(d.photos.length);const b=await (await fetch(u)).blob();photos.push(await up(id+'/p'+i+'-'+Date.now()+'.jpg',b,'image/jpeg'))}
+    const videos=[];for(let i=0;i<(d.videos||[]).length;i++){const k=d.videos[i];if(/^https?:/.test(k)){videos.push(k);continue}if(btn)btn.textContent='رفع الفيديو '+nf(i+1)+' من '+nf(d.videos.length);const b=await getMedia(k);if(!b)continue;if(b.size>50*1024*1024){toast('فيديو أكبر من 50 ميجا ما ينرفع، قصّره وحاول');continue}const ext=((b.type||'video/mp4').split('/')[1]||'mp4').replace(/[^a-z0-9]/g,'').slice(0,5)||'mp4';videos.push(await up(id+'/v'+i+'-'+Date.now()+'.'+ext,b,b.type||'video/mp4'))}
+    if(btn)btn.textContent='حفظ الإعلان...';
+    const row={deal:d.deal,type:d.type,city:d.city,hood:d.hood,title:d.title,price:d.price,pay:d.deal==='rent'?(d.pay||'m1'):d.deal==='daily'?'d':'',beds:d.beds,baths:d.baths,area:d.area,svc:d.svc,furn:!!d.furn,otype:d.otype,owner:d.owner,phone:d.phone,descr:d.desc,lat:d.lat||null,lng:d.lng||null,floor:d.floor||'',age:d.age||'',street:d.street||'',photos,videos};
+    if(d.server)await rpc('edit_listing',{lid:id,tok,data:row});
+    else{await sb('/rest/v1/listings',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(Object.assign({id,owner_token:tok},row))});S.tok=S.tok||{};S.tok[id]=tok;if(d.id)S.mine=S.mine.filter(p=>p.id!==d.id)}
+    save();draft=null;step=0;closeSheet();await syncServer();U.view='mine';render();toast(d.server?'تم حفظ التعديل':'تم نشر إعلانك ويظهر لكل الناس');
+  }catch(e){if(btn){btn.disabled=false;btn.textContent=d.server?'حفظ التعديل':'انشر الإعلان'}const er=$('#aErr');if(er)er.textContent='ما قدرنا ننشر الإعلان. تأكد من الإنترنت وحاول مرة ثانية.';console.log(e)}}
 function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.onerror=()=>res(null);im.src=r.result};r.readAsDataURL(file)})}
 
 function reqForm(){openSheet(head('أضف طلب بحث')+`<div class="pbody"><p style="margin-top:0;color:var(--mute)">اكتب اللي تبحث عنه، والملاك والمكاتب يتواصلون معك.</p>
@@ -701,16 +729,16 @@ document.addEventListener('click',async e=>{
   if(D.contract){contract(D.contract);return}
   if(t.id==='cMake'){const tx=contractText();$('#cOut').innerHTML=`<div class="contract">${esc(tx)}</div><div class="actions"><button class="btn" data-copy="${esc(tx)}">نسخ العقد</button><a class="btn wa" style="display:grid;place-items:center;text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(tx)}" target="_blank" rel="noopener">إرسال واتساب</a></div>`;$('#cOut').scrollIntoView({block:'start'});return}
   if(D.book){if(!bookCalc()){e.preventDefault();toast('اختار تاريخ الوصول والمغادرة')}return}
-  if(D.match){const q=[...S.reqs,...REQS0].find(x=>x.id===D.match);U.tab='rent';U.city=q.city;U.hood='';U.q='';U.f={type:[q.type],min:'',max:String(Math.round(q.max/1000)),beds:q.beds||0,svc:[],verified:false,furn:false};U.bounds=null;U.mv=null;render();window.scrollTo(0,0);return}
+  if(D.match){const q=[...SR,...S.reqs,...REQS0].find(x=>x.id===D.match);U.tab='rent';U.city=q.city;U.hood='';U.q='';U.f={type:[q.type],min:'',max:String(Math.round(q.max/1000)),beds:q.beds||0,svc:[],verified:false,furn:false};U.bounds=null;U.mv=null;render();window.scrollTo(0,0);return}
   if(D.rmv!==undefined){readAdd();draft.videos.splice(+D.rmv,1);renderAdd();return}
   if(D.star){const n=+D.star;document.querySelectorAll('#pick button').forEach(b=>b.classList.toggle('on',+b.dataset.star<=n));$('#pick').dataset.v=n;return}
-  if(D.rv){const s=+($('#pick').dataset.v||0),n=$('#rvName').value.trim(),tx=$('#rvText').value.trim();if(!s){$('#rvErr').textContent='اختار عدد النجوم';return}if(!n){$('#rvErr').textContent='اكتب اسمك';return}(S.reviews[D.rv]=S.reviews[D.rv]||[]).unshift({s,t:tx||'—',n,d:0});save();toast('شكراً على تقييمك');detail(D.rv);render();return}
+  if(D.rv){const s=+($('#pick').dataset.v||0),n=$('#rvName').value.trim(),tx=$('#rvText').value.trim();if(!s){$('#rvErr').textContent='اختار عدد النجوم';return}if(!n){$('#rvErr').textContent='اكتب اسمك';return}const P0=all().find(x=>x.id===D.rv);if(P0&&P0.server){try{await sb('/rest/v1/reviews',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({listing_id:D.rv,stars:s,name:n,body:tx})});P0.revs.unshift({s,t:tx||'—',n,d:0})}catch(_){$('#rvErr').textContent='ما قدرنا ننشر التقييم، تأكد من الإنترنت';return}}else{(S.reviews[D.rv]=S.reviews[D.rv]||[]).unshift({s,t:tx||'—',n,d:0});save()}toast('شكراً على تقييمك');detail(D.rv);render();return}
   if(t.id==='aBack'){readAdd();step--;renderAdd();return}
   if(t.id==='aNext'){readAdd();const m=validate();if(m){$('#aErr').textContent=m;return}if(step===3)publish();else{step++;renderAdd()}return}
-  if(D.edit){addForm(S.mine.find(p=>p.id===D.edit));return}
-  if(D.st){const p=S.mine.find(x=>x.id===D.st);p.status=p.status?'':(p.deal==='rent'?'تم التأجير':'تم البيع');save();render();return}
-  if(D.del){if(t.dataset.sure){S.mine=S.mine.filter(p=>p.id!==D.del);save();render();toast('تم حذف الإعلان')}else{t.dataset.sure=1;t.textContent='اضغط مرة ثانية للتأكيد'}return}
-  if(t.id==='rSave'){const n=$('#rName').value.trim();if(!n){$('#rErr').textContent='اكتب الاسم';return}S.reqs.unshift({id:'q'+Date.now(),city:$('#rCity').value,type:$('#rType').value,beds:+$('#rBeds').value||0,max:+$('#rMax').value.replace(/\D/g,'')||0,name:n,note:$('#rNote').value.trim(),days:0});save();closeSheet();U.tab='req';U.view='home';render();toast('تم نشر طلبك');return}
+  if(D.edit){addForm(mineList().find(p=>p.id===D.edit));return}
+  if(D.st){const p=mineList().find(x=>x.id===D.st);const ns=p.status?'':(p.deal==='sale'?'تم البيع':'تم التأجير');if(p.server){try{await rpc('edit_listing',{lid:p.id,tok:S.tok[p.id],data:{status:ns}});p.status=ns}catch(_){toast('تأكد من الإنترنت');return}}else{p.status=ns;save()}render();return}
+  if(D.del){if(t.dataset.sure){const p=mineList().find(x=>x.id===D.del);if(p&&p.server){try{await rpc('delete_listing',{lid:p.id,tok:S.tok[p.id]});delete S.tok[p.id];SV=SV.filter(x=>x.id!==p.id)}catch(_){toast('تأكد من الإنترنت');return}}else S.mine=S.mine.filter(x=>x.id!==D.del);save();render();toast('تم حذف الإعلان')}else{t.dataset.sure=1;t.textContent='اضغط مرة ثانية للتأكيد'}return}
+  if(t.id==='rSave'){const n=$('#rName').value.trim();if(!n){$('#rErr').textContent='اكتب الاسم';return}const rq={city:$('#rCity').value,type:$('#rType').value,beds:+$('#rBeds').value||0,max:+$('#rMax').value.replace(/\D/g,'')||0,name:n,note:$('#rNote').value.trim()};try{await sb('/rest/v1/requests',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rq)});await syncServer()}catch(_){S.reqs.unshift(Object.assign({id:'q'+Date.now(),days:0},rq));save()}closeSheet();U.tab='req';U.view='home';render();toast('تم نشر طلبك');return}
   if(t.id==='rateSave'){const r=+$('#rate').value.replace(/\D/g,'');if(r>0){S.rate=r;save();render();toast('تم حفظ سعر الدولار')}return}
 });
 document.addEventListener('change',async e=>{
@@ -724,7 +752,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classLi
 document.addEventListener('input',e=>{if(e.target.id==='q')drawSugs(e.target.value)});
 document.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'){const v=e.target.value.trim();applySug(v?{k:'q',q:v}:{k:'city',id:U.city==='all'?'pts':U.city})}if(e.target.id==='sOpen'&&e.key==='Enter')searchSheet()});
 window.diyarBack=()=>{if($('#sheet').classList.contains('on')){closeSheet();return true}if(U.view!=='home'){U.view='home';render();return true}return false};
-render();
+render();syncServer();setInterval(()=>{if(!$('#sheet').classList.contains('on'))syncServer()},120000);
 }
 </script>
 </body>
