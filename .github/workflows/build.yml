@@ -20,14 +20,21 @@ jobs:
   #    The installed app loads them from there, so updates reach phones without reinstalling.
   web:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/src/main/assets
+
+  deploy:
+    needs: web
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - name: Wait for the artifact to be listed
+        run: sleep 15
       - uses: actions/deploy-pages@v4
 
   # 2) Build the Android APK (download it from the run's "Artifacts").
