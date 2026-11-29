@@ -88,7 +88,8 @@ class MainActivity : AppCompatActivity() {
             ): Boolean {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = callback
-                pickImages.launch("image/*")
+                // photos or video, depending on what the page asked for
+                pickImages.launch(params.acceptTypes.firstOrNull { it.isNotBlank() } ?: "*/*")
                 return true
             }
         }
