@@ -161,9 +161,17 @@ textarea.in{height:auto;min-height:90px;padding:10px 12px}
 .leaflet-control-attribution{background:#fffc;font-size:11px;padding:0 6px;color:#333}.leaflet-control-attribution a{color:#1d635e}
 .leaflet-grab{cursor:grab}.leaflet-dragging .leaflet-grab{cursor:grabbing}.leaflet-interactive{cursor:pointer}
 .pp{background:none;border:0}
-.pp span{display:inline-block;transform:translate(-50%,-100%);background:#1d635e;color:#fff;font:700 12.5px "IBM Plex Sans Arabic",sans-serif;padding:3px 10px;border-radius:12px;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 6px #0004;position:relative}
-.pp span::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:#1d635e}
-.pp.on span{background:#d9a52b;color:#3b2a00}.pp.on span::after{border-top-color:#d9a52b}
+.pp span{display:inline-block;transform:translate(-50%,-100%);background:#fff;color:#14211f;font:700 12.5px "IBM Plex Sans Arabic",sans-serif;padding:4px 10px;border-radius:10px;border:1px solid #d5dcda;white-space:nowrap;box-shadow:0 2px 6px #0003;position:relative;cursor:pointer}
+.pp span::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#fff}
+.pp.on span{background:#1d635e;color:#fff;border-color:#1d635e;transform:translate(-50%,-100%) scale(1.12)}.pp.on span::after{border-top-color:#1d635e}.pp.seen span{color:#6b7b78}
+.cl span{display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:#1d635ee6;color:#fff;font:700 14px "IBM Plex Sans Arabic",sans-serif;border:3px solid #fff;box-shadow:0 2px 8px #0004;cursor:pointer}.cl.big span{width:52px;height:52px;font-size:15px}
+.me span{display:block;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e833}
+.mapbtn{position:absolute;z-index:1000;background:#fff;color:#14211f;border:0;border-radius:12px;box-shadow:0 2px 8px #0003;font:700 13px "IBM Plex Sans Arabic",sans-serif}
+.locbtn{top:58px;left:10px;width:44px;height:44px;font-size:19px}
+.listfab{bottom:18px;left:50%;transform:translateX(-50%);border-radius:999px;padding:11px 20px;background:#14211f;color:#fff;white-space:nowrap}
+#mprev:not(:empty)~.listfab{display:none}
+@media(max-width:979px){.layout.withmap .list,.layout.withmap>.empty{display:none}.withmap .lmap{height:calc(100svh - 300px);min-height:430px}}
+@media(min-width:980px){.listfab{display:none}}
 .pin span{display:block;width:26px;height:26px;transform:translate(-50%,-100%);background:#d9a52b;border:3px solid #fff;border-radius:50% 50% 50% 0;rotate:-45deg;box-shadow:0 2px 6px #0005}
 .lmap{position:relative;height:min(62vh,560px);min-height:360px}
 .minimap{height:220px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin-top:8px;position:relative}
@@ -410,7 +418,7 @@ function renderHome(){
    <div class="seg" role="group" aria-label="طريقة العرض"><button data-mode="list" aria-pressed="${U.mode==='list'}">قائمة</button><button data-mode="map" aria-pressed="${U.mode==='map'}">خريطة</button></div>
    <button class="alertbtn" id="alertBtn">تنبيهني بالجديد</button></div>`;
   const list=r.length?`<div class="list">${r.map(card).join('')}</div>`:`<div class="empty"><b>لا توجد نتائج</b>جرّب تغيير المدينة أو الفلاتر، أو <button class="btn ghost" data-go="reqnew" style="height:40px;margin-top:10px">أضف طلب بحث</button> ونخبر الملاك.</div>`;
-  const map=U.mode==='map'?`<div class="mapwrap"><div class="maphead"><b>${U.bounds?'المنطقة المحددة':U.hood?esc(U.hood):U.city==='all'?'كل المدن':esc(CN[U.city])}</b><span style="color:var(--mute)">${LF&&tilesOK!==false?'اضغط على السعر لفتح الإعلان':'خريطة تقريبية · الخريطة الكاملة تظهر في التطبيق مع الإنترنت'}</span></div><div class="fig" id="map"><svg></svg></div><div id="mprev"></div></div>`:'';
+  const map=U.mode==='map'?`<div class="mapwrap"><div class="maphead"><b>${U.bounds?'المنطقة المحددة':U.hood?esc(U.hood):U.city==='all'?'كل المدن':esc(CN[U.city])}</b><span style="color:var(--mute)">${LF&&tilesOK!==false?'اضغط على السعر لفتح الإعلان':'خريطة تقريبية · الخريطة الكاملة تظهر في التطبيق مع الإنترنت'}</span></div><div class="fig" id="map"><svg></svg></div><div id="mprev"></div>${LF&&tilesOK!==false?'<button class="mapbtn locbtn" data-loc="1" aria-label="موقعي">📍</button>':''}<button class="mapbtn listfab" data-mode="list">☰ عرض القائمة (${nf(r.length)})</button></div>`:'';
   return chips+cats+qf+bar+`<div class="layout ${U.mode==='map'?'withmap':''}">${U.mode==='map'?map+list:list}</div>`;
 }
 const mapTri=()=>['khr','omd','bhr'].includes(U.city);
@@ -451,18 +459,28 @@ let LF=null,lfTried=false,tilesOK=null,lmap=null,mini=null;
 function loadLF(){if(LF||lfTried)return Promise.resolve(LF);lfTried=true;return new Promise(res=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';sc.onload=()=>{LF=window.L;res(LF)};sc.onerror=()=>res(null);document.head.appendChild(sc);setTimeout(()=>res(LF),6000)})}
 const cityLL=id=>{const c=CITIES.find(x=>x.id===id)||CITIES[0];return [c.lat,c.lon]};
 const pLL=p=>(p.lat&&p.lng)?[+p.lat,+p.lng]:cityLL(p.city);
-function tiles(m){const t=LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
+function tiles(m){const t=LF.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>'}).addTo(m);
   if(tilesOK===null){let ok=0;t.on('tileload',()=>{ok=1;tilesOK=true});setTimeout(()=>{if(!ok&&tilesOK===null){tilesOK=false;render()}},4500)}return t}
+let MYLL=null;
 function realMap(){
   const box=$('#map');if(!box)return false;
   if(lmap){lmap.remove();lmap=null}
   if(!LF||tilesOK===false)return false;
   box.innerHTML='';box.className='lmap';
   const r=filtered();lmap=LF.map(box,{zoomControl:true,attributionControl:true});tiles(lmap);
-  const pts=r.map(p=>{const ll=pLL(p);LF.marker(ll,{icon:LF.divIcon({className:'pp'+(U.sel===p.id?' on':''),html:'<span>'+esc(money(p.price).replace(' ج','')+(p.deal==='rent'?' / شهر':p.deal==='daily'?' / ليلة':''))+'</span>',iconSize:[0,0]}),zIndexOffset:U.sel===p.id?1000:0}).on('click',()=>{U.sel=p.id;U.mv={c:lmap.getCenter(),z:lmap.getZoom()};render()}).addTo(lmap);return ll});
+  const items=r.map(p=>({p,ll:pLL(p)})),pts=items.map(i=>i.ll),grp=LF.layerGroup().addTo(lmap);
+  const pin=p=>LF.marker(pLL(p),{icon:LF.divIcon({className:'pp'+(U.sel===p.id?' on':(S.recent||[]).includes(p.id)?' seen':''),html:'<span>'+esc(money(p.price).replace(' ج','')+(p.deal==='rent'?' / شهر':p.deal==='daily'?' / ليلة':''))+'</span>',iconSize:[0,0]}),zIndexOffset:U.sel===p.id?1000:0}).on('click',()=>{U.sel=p.id;U.mv={c:lmap.getCenter(),z:lmap.getZoom()};render()});
+  const drawPins=()=>{grp.clearLayers();const z=lmap.getZoom(),cl=[];
+    items.forEach(it=>{const pt=lmap.latLngToLayerPoint(it.ll);const c=z<15&&it.p.id!==U.sel?cl.find(c=>!c.sel&&Math.abs(c.x-pt.x)<72&&Math.abs(c.y-pt.y)<40):null;
+      if(c){c.m.push(it)}else cl.push({x:pt.x,y:pt.y,m:[it],sel:it.p.id===U.sel})});
+    cl.forEach(c=>{if(c.m.length===1){grp.addLayer(pin(c.m[0].p));return}
+      const b=LF.latLngBounds(c.m.map(i=>i.ll));
+      grp.addLayer(LF.marker(b.getCenter(),{icon:LF.divIcon({className:'cl'+(c.m.length>9?' big':''),html:'<span>'+nf(c.m.length)+'</span>',iconSize:[0,0]})}).on('click',()=>{const d=b.getNorthEast().equals(b.getSouthWest());d?lmap.setView(b.getCenter(),Math.min(lmap.getZoom()+3,18)):lmap.fitBounds(b,{padding:[60,60],maxZoom:17})}))})};
+  lmap.on('zoomend',drawPins);
+  if(MYLL)LF.marker(MYLL,{icon:LF.divIcon({className:'me',html:'<span></span>',iconSize:[0,0]}),interactive:false}).addTo(lmap);
   if(U.mv)lmap.setView(U.mv.c,U.mv.z,{animate:false});
   else if(pts.length>1)lmap.fitBounds(pts,{padding:[40,40],maxZoom:14});else lmap.setView(pts[0]||(U.city==='all'?[15.6,32.5]:cityLL(U.city)),pts.length?14:(U.city==='all'?5:12));
-  const wrap=box.parentElement;
+  drawPins();const wrap=box.parentElement;
   const sp=r.find(p=>p.id===U.sel),pv=$('#mprev');if(pv)pv.innerHTML=sp?`<div class="mprev"><button class="x2" data-unsel aria-label="إغلاق">×</button>${card(sp)}</div>`:'';
   setTimeout(()=>{if(!lmap)return;lmap.on('moveend',()=>{if(wrap.querySelector('.areabtn'))return;const b=document.createElement('button');b.className='areabtn';b.dataset.area='1';b.textContent='ابحث في هذه المنطقة';wrap.appendChild(b)})},700);
   return true}
@@ -700,6 +718,7 @@ document.addEventListener('click',async e=>{
   if(D.sug){applySug(JSON.parse(D.sug));return}
   if(D.cat!==undefined){U.f.type=D.cat?[D.cat]:[];U.sel='';render();return}
   if(D.unsel!==undefined){U.sel='';render();return}
+  if(D.loc){if(!navigator.geolocation){toast('الموقع غير متاح في هذا الجهاز');return}toast('جاري تحديد موقعك…');navigator.geolocation.getCurrentPosition(g=>{MYLL=[g.coords.latitude,g.coords.longitude];U.mv={c:LF.latLng(MYLL),z:15};U.sel='';render()},e=>toast(e.code===1?'فعّل إذن الموقع للتطبيق':'تعذّر تحديد الموقع'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});return}
   if(D.area){const b=lmap.getBounds();U.bounds=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()];U.mv={c:lmap.getCenter(),z:lmap.getZoom()};U.sel='';render();toast('النتائج داخل المنطقة الظاهرة');return}
   if(D.qf){const f=U.f;if(D.qf==='ver')f.verified=!f.verified;else if(D.qf==='top')f.top=!f.top;else if(D.qf==='vid')f.vid=!f.vid;else if(D.qf==='owner')f.owner=!f.owner;else if(D.qf==='favs')f.favs=!f.favs;else if(D.qf==='furn')f.furn=!f.furn;else if(D.qf==='clear'){U.f={type:[],min:'',max:'',beds:0,svc:[],verified:false,furn:false};U.hood='';U.q='';U.bounds=null;U.mv=null}else{filters();return}render();return}
   if(D.fav){e.stopPropagation();const i=S.favs.indexOf(D.fav);i<0?S.favs.push(D.fav):S.favs.splice(i,1);save();toast(i<0?'أضيف للمفضلة':'أزيل من المفضلة');if($('#sheet').classList.contains('on'))detail(D.fav);render();return}

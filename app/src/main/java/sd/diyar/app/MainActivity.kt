@@ -1,10 +1,12 @@
 package sd.diyar.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.webkit.GeolocationPermissions
 import android.webkit.ValueCallback
 import android.webkit.WebResourceError
 import android.webkit.WebSettings
@@ -26,6 +28,16 @@ class MainActivity : AppCompatActivity() {
     private val remoteUrl = BuildConfig.WEB_URL
     private val remoteHost: String? = if (remoteUrl.isNotEmpty()) Uri.parse(remoteUrl).host else null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var geoCallback: GeolocationPermissions.Callback? = null
+    private var geoOrigin: String? = null
+
+    // "My location" button on the map
+    private val askLocation =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+            val ok = res.values.any { it }
+            geoCallback?.invoke(geoOrigin, ok, false)
+            geoCallback = null
+        }
 
     // Photo picker for "add listing" (multiple images)
     private val pickImages =
@@ -51,6 +63,7 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true
             allowFileAccess = false
             allowContentAccess = true
+            setGeolocationEnabled(true)
             // always fetch the newest version of the screens when online
             if (remoteUrl.isNotEmpty()) cacheMode = WebSettings.LOAD_NO_CACHE
         }
@@ -81,6 +94,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         web.webChromeClient = object : WebChromeClient() {
+            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+                geoOrigin = origin
+                geoCallback = callback
+                askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            }
+
             override fun onShowFileChooser(
                 view: WebView,
                 callback: ValueCallback<Array<Uri>>,
