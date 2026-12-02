@@ -230,6 +230,18 @@ textarea.in{height:auto;min-height:90px;padding:10px 12px}
 .total{font-size:20px;font-weight:700;color:var(--brand);margin-top:8px}
 .contract{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;font-size:15px;line-height:1.9}
 .match{border:0;background:var(--soft);color:var(--brand);border-radius:8px;padding:6px 12px;font-weight:600;justify-self:start}
+.card.feat{border:2px solid var(--gold);box-shadow:0 0 0 3px #d9a52b22}
+.ftag{background:var(--gold);color:var(--goldInk);font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;white-space:nowrap}
+.chat{display:flex;flex-direction:column;gap:8px;min-height:220px;max-height:50vh;overflow:auto;padding:10px 0}
+.msg{max-width:82%;padding:8px 12px;border-radius:14px;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-left-radius:4px}
+.msg.them{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-right-radius:4px}
+.msg small{display:block;opacity:.7;font-size:11.5px;margin-top:2px}
+.compose{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:0;background:var(--bg);padding:10px 0}
+.compose textarea{flex:1;min-height:48px;max-height:130px;resize:none}
+.lock{background:var(--soft);color:var(--brand);border-radius:10px;padding:8px 12px;font-size:13.5px;line-height:1.6}
+.thr{display:grid;gap:2px;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%}
+.thr .ub{background:var(--red);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;justify-self:start}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -324,9 +336,9 @@ async function sb(path,opt={}){const r=await fetch(SB+path,Object.assign({},opt,
 const rpc=(fn,args)=>sb('/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)});
 let SV=[],SR=[],online=null;
 const dAgo=t=>Math.max(0,Math.floor((Date.now()-new Date(t))/864e5));
-const fromRow=x=>({id:x.id,deal:x.deal,type:x.type,city:x.city,hood:x.hood,title:x.title,price:+x.price,pay:x.pay,beds:x.beds||0,baths:x.baths||0,area:x.area||0,svc:x.svc||[],verified:false,otype:x.otype,owner:x.owner,phone:x.phone,days:dAgo(x.created_at),furn:!!x.furn,desc:x.descr||'',views:x.views||0,photos:x.photos||[],videos:x.videos||[],lat:x.lat,lng:x.lng,floor:x.floor,age:x.age,street:x.street,status:x.status||'',server:true,revs:[]});
+const fromRow=x=>({id:x.id,deal:x.deal,type:x.type,city:x.city,hood:x.hood,title:x.title,price:+x.price,pay:x.pay,beds:x.beds||0,baths:x.baths||0,area:x.area||0,svc:x.svc||[],verified:false,otype:x.otype,owner:x.owner,phone:'',featured:!!x.featured,days:dAgo(x.created_at),furn:!!x.furn,desc:x.descr||'',views:x.views||0,photos:x.photos||[],videos:x.videos||[],lat:x.lat,lng:x.lng,floor:x.floor,age:x.age,street:x.street,status:x.status||'',server:true,revs:[]});
 async function syncServer(){try{
-  const [L,R,Q]=await Promise.all([sb('/rest/v1/listings?select=id,created_at,deal,type,city,hood,title,price,pay,beds,baths,area,svc,furn,otype,owner,phone,descr,lat,lng,floor,age,street,photos,videos,views,status&order=created_at.desc&limit=1000'),sb('/rest/v1/reviews?select=listing_id,stars,name,body,created_at&order=created_at.desc&limit=5000'),sb('/rest/v1/requests?select=id,city,type,beds,max,name,note,created_at&order=created_at.desc&limit=300')]);
+  const [L,R,Q]=await Promise.all([sb('/rest/v1/listings?select=id,created_at,deal,type,city,hood,title,price,pay,beds,baths,area,svc,furn,otype,owner,descr,lat,lng,floor,age,street,photos,videos,views,status,featured&order=created_at.desc&limit=1000'),sb('/rest/v1/reviews?select=listing_id,stars,name,body,created_at&order=created_at.desc&limit=5000'),sb('/rest/v1/requests?select=id,city,type,beds,max,name,note,created_at&order=created_at.desc&limit=300')]);
   const by={};R.forEach(x=>{(by[x.listing_id]=by[x.listing_id]||[]).push({s:x.stars,t:x.body||'—',n:x.name,d:dAgo(x.created_at)})});
   SV=L.map(fromRow);SV.forEach(p=>p.revs=by[p.id]||[]);
   SR=Q.map(q=>({id:'s'+q.id,city:q.city,type:q.type,beds:q.beds,max:+q.max,name:q.name,note:q.note,days:dAgo(q.created_at)}));
@@ -388,19 +400,19 @@ function filtered(){
   if(f.owner)r=r.filter(p=>p.otype==='مالك');
   if(f.favs)r=r.filter(p=>S.favs.includes(p.id));
   const so={new:(a,b)=>a.days-b.days,low:(a,b)=>a.price-b.price,high:(a,b)=>b.price-a.price,area:(a,b)=>(a.price/a.area)-(b.price/b.area),rate:(a,b)=>avg(b)-avg(a)}[U.sort];
-  return r.sort(so);
+  return r.sort((a,b)=>(b.featured?1:0)-(a.featured?1:0)||so(a,b));
 }
 const fcount=()=>{const f=U.f;return f.type.length+(f.min?1:0)+(f.max?1:0)+(f.beds?1:0)+f.svc.length+(f.verified?1:0)+(f.furn?1:0)+(f.amin?1:0)+(f.amax?1:0)+(f.days?1:0)+(f.owner?1:0)};
 
 function card(p){
   const fav=S.favs.includes(p.id),pr=per(p)?' <small>/ '+per(p)+'</small>':'';
   const power=p.svc.includes('solar')?'طاقة شمسية':p.svc.includes('gen')?'مولد':'';
-  return `<article class="card" data-open="${esc(p.id)}" tabindex="0">
+  return `<article class="card${p.featured?' feat':''}" data-open="${esc(p.id)}" tabindex="0">
   ${p.status?`<span class="status">${esc(p.status)}</span>`:''}
   <div class="thumb">${img(p)}${p.photos&&p.photos.length>1?`<span class="badge">${nf(p.photos.length)} صور</span>`:''}${p.videos&&p.videos.length?'<span class="vtag">▶ فيديو</span>':''}</div>
   <div><div class="ttl">${esc(p.title)}</div>
    <div class="loc">${esc(p.hood)}، ${esc(CN[p.city])} · ${ago(p.days)}</div>
-   <div class="tags"><span class="tag">${esc(TYPES[p.type])}</span>${p.verified?'<span class="tag v">موثّق</span>':''}${power?`<span class="tag">${power}</span>`:''}${p.furn?'<span class="tag">مفروش</span>':''}${(p.videos||[]).length?'<span class="tag v">▶ جولة فيديو</span>':''}</div>
+   <div class="tags">${p.featured?'<span class="ftag">⭐ مميز</span>':''}<span class="tag">${esc(TYPES[p.type])}</span>${p.verified?'<span class="tag v">موثّق</span>':''}${power?`<span class="tag">${power}</span>`:''}${p.furn?'<span class="tag">مفروش</span>':''}${(p.videos||[]).length?'<span class="tag v">▶ جولة فيديو</span>':''}</div>
    <div class="specs">${p.beds?`<span>${nf(p.beds)} غرف</span>`:''}${p.baths?`<span>${nf(p.baths)} حمام</span>`:''}<span>${nf(p.area)} م²</span></div>
    <div class="price">${money(p.price)}${pr}</div>${starTxt(p)}</div>
   <button class="fav" data-fav="${esc(p.id)}" aria-pressed="${fav}" aria-label="حفظ في المفضلة"><svg width="22" height="22" viewBox="0 0 24 24" fill="${fav?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></button>
@@ -522,13 +534,13 @@ function applySug(x){
   U.bounds=null;U.mv=null;U.view='home';if(U.tab==='req')U.tab='rent';closeSheet();render()}
 function renderReqs(){
   const r=[...SR,...S.reqs,...(SR.length<3?REQS0:[])].filter(q=>U.city==='all'||q.city===U.city);
-  return `<div class="bar"><span class="count">${nf(r.length)} طلب · الملاك يتواصلون مع الباحثين مباشرة</span><button class="btn gold" data-go="reqnew" style="height:40px">أضف طلبك</button></div>
+  return `<div class="bar"><span class="count">${nf(r.length)} طلب · التواصل عبر ديار</span><button class="btn gold" data-go="reqnew" style="height:40px">أضف طلبك</button></div>
   <div class="list">${r.map(q=>`<div class="req"><b>${esc(TYPES[q.type])}${q.beds?' · '+nf(q.beds)+' غرف':''} في ${esc(CN[q.city])}</b><span class="price">حتى ${money(q.max)} <small>شهرياً</small></span><span>${esc(q.note)}</span><span class="loc">${esc(q.name)} · ${ago(q.days||0)}</span>${(()=>{const n=all().filter(p=>p.deal==='rent'&&p.city===q.city&&p.type===q.type&&p.beds>=(q.beds||0)&&p.price<=q.max).length;return n?`<button class="match" data-match="${esc(q.id)}">${nf(n)} عقار مطابق ←</button>`:'<span class="loc">ما في عقار مطابق حالياً</span>'})()}</div>`).join('')}</div>`;
 }
 function renderFavs(){const r=all().filter(p=>S.favs.includes(p.id));
   return `<h2 style="margin:6px 0 12px">المفضلة</h2>`+(r.length?`<div class="list">${r.map(card).join('')}</div>`:`<div class="empty"><b>لا توجد عقارات مفضلة</b>اضغط على القلب في أي إعلان لحفظه هنا.<br><br><button class="btn" data-go="home">تصفّح العقارات</button></div>`)}
 function renderMine(){
-  return `<h2 style="margin:6px 0 12px">إعلاناتي</h2>`+(mineList().length?`<div class="list">${mineList().map(p=>card(p).replace('</article>',`<div class="mine" style="grid-column:1/-1"><span class="loc">${nf(p.views||0)} مشاهدة</span><button data-edit="${esc(p.id)}">تعديل</button><button data-st="${esc(p.id)}">${p.status?'إعادة التفعيل':(p.deal==='rent'?'تم التأجير':'تم البيع')}</button><button data-del="${esc(p.id)}">حذف</button></div></article>`)).join('')}</div>`:`<div class="empty"><b>ما نشرت أي إعلان بعد</b>انشر عقارك ليظهر للباحثين في كل المدن، مجاناً.<br><br><button class="btn gold" data-go="add">أضف إعلانك</button></div>`)}
+  return `<h2 style="margin:6px 0 12px">إعلاناتي</h2>`+(mineList().length?`<div class="list">${mineList().map(p=>card(p).replace('</article>',`<div class="mine" style="grid-column:1/-1"><span class="loc">${nf(p.views||0)} مشاهدة</span><button data-feat="${esc(p.id)}">${p.featured?'مميز ⭐':'ميّز إعلاني'}</button><button data-edit="${esc(p.id)}">تعديل</button><button data-st="${esc(p.id)}">${p.status?'إعادة التفعيل':(p.deal==='rent'?'تم التأجير':'تم البيع')}</button><button data-del="${esc(p.id)}">حذف</button></div></article>`)).join('')}</div>`:`<div class="empty"><b>ما نشرت أي إعلان بعد</b>انشر عقارك ليظهر للباحثين في كل المدن، مجاناً.<br><br><button class="btn gold" data-go="add">أضف إعلانك</button></div>`)}
 function renderMore(){
   const rows=CITIES.map(c=>{const g=all().filter(p=>p.city===c.id&&p.deal==='rent'&&p.beds>0&&!p.status);return {n:c.n,v:g.length?g.reduce((a,p)=>a+p.price/p.beds,0)/g.length:0,k:g.length}}).filter(x=>x.k).sort((a,b)=>b.v-a.v);
   const mx=Math.max(...rows.map(x=>x.v));
@@ -536,10 +548,11 @@ function renderMore(){
   <div class="sec"><div class="idx">${rows.map(x=>`<div class="irow"><span>${x.n}</span><div class="ibar"><i style="width:${(x.v/mx*100).toFixed(1)}%"></i></div><span class="ival">${money(x.v)}</span></div>`).join('')}</div><p class="note">محسوب من ${nf(rows.reduce((a,x)=>a+x.k,0))} إعلان إيجار.</p></div>
   <div class="sec"><h3>سعر الدولار المستخدم للتحويل</h3><div class="row2"><input class="in" id="rate" inputmode="numeric" value="${S.rate}"><button class="btn ghost" id="rateSave">حفظ</button></div><p class="note">1 دولار = ${nf(+S.rate)} جنيه. عدّله حسب سعر السوق اليوم.</p></div>
   <div class="morelist">
-   <button data-go="alerts"><span><b>تنبيهاتي</b><small>${nf(S.alerts.length)} بحث محفوظ</small></span><span>‹</span></button>
+   <button data-inbox="1"><span><b>رسائلي${unreadN?' · '+nf(unreadN)+' جديدة':''}</b><small>محادثاتك مع إدارة ديار</small></span><span>‹</span></button>
+${S.isAdmin?'   <button data-admin="1"><span><b>لوحة الإدارة</b><small>الرسائل ومحاولات المخالفة والإعلانات المميزة</small></span><span>‹</span></button>\n':''}   <button data-go="alerts"><span><b>تنبيهاتي</b><small>${nf(S.alerts.length)} بحث محفوظ</small></span><span>‹</span></button>
    <button data-contract="x"><span><b>عقد إيجار جاهز</b><small>جهّز عقد مكتوب بين المؤجر والمستأجر</small></span><span>‹</span></button>
    <button data-go="tips"><span><b>نصائح قبل الإيجار أو الشراء</b><small>شهادة البحث، العقد، المقدم</small></span><span>‹</span></button>
-  </div><p class="note">${online===false?'بدون اتصال بالإنترنت: تعرض آخر نسخة محفوظة. ':''}${showSamples()?'تظهر إعلانات تجريبية لين يكتمل نشر 5 إعلانات حقيقية.':''} <span style="opacity:.6">· الإصدار ١٣</span></p>`;
+  </div><p class="note">${online===false?'بدون اتصال بالإنترنت: تعرض آخر نسخة محفوظة. ':''}${showSamples()?'تظهر إعلانات تجريبية لين يكتمل نشر 5 إعلانات حقيقية.':''} <button data-ver="1" style="border:0;background:none;color:inherit;opacity:.6;padding:0;font:inherit">· الإصدار ١٤</button></p>`;
 }
 
 function render(){
@@ -563,7 +576,6 @@ function detail(id){
   const p=all().find(x=>x.id===id);if(!p)return;
   if(p.server){p.views=(p.views||0)+1;rpc('bump_view',{lid:p.id}).catch(()=>{})}else if(!p.sample){p.views=(p.views||0)+1;save()}
   const n=Math.max(1,(p.photos||[]).length);
-  const wa='https://wa.me/249'+p.phone.replace(/\D/g,'').replace(/^0/,'');
   const sim=all().filter(x=>x.id!==p.id&&x.deal===p.deal&&x.city===p.city).slice(0,3);
   openSheet(head(esc(TYPES[p.type])+' · '+esc(CN[p.city]))+`<div class="pbody">
    <div class="gal">${(p.videos||[]).map(k=>/^https?:/.test(k)?`<div><video src="${esc(k)}" controls playsinline preload="metadata"></video></div>`:`<div><video data-vid="${esc(k)}" controls playsinline preload="metadata"></video></div>`).join('')}${Array.from({length:n},(_,i)=>`<div>${img(p,i,1)}</div>`).join('')}</div>
@@ -572,19 +584,19 @@ function detail(id){
    <div class="dprice" style="margin-top:8px">${money(p.price)} ${per(p)?`<small style="font-size:16px;color:var(--mute);font-weight:400">/ ${per(p)}</small>`:''}</div>
    ${S.cur==='sdg'?`<div class="loc">حوالي $${nf(Math.round(p.price/S.rate))} بسعر ${nf(+S.rate)} ج للدولار</div>`:''}
    <div class="grid2">${p.beds?`<div class="stat"><small>غرف النوم</small><b>${nf(p.beds)}</b></div>`:''}${p.baths?`<div class="stat"><small>الحمامات</small><b>${nf(p.baths)}</b></div>`:''}<div class="stat"><small>المساحة</small><b>${nf(p.area)} م²</b></div><div class="stat"><small>سعر المتر</small><b>${money(p.price/p.area)}</b></div>${p.deal!=='sale'?`<div class="stat"><small>طريقة الدفع</small><b>${per(p)}</b></div>${p.deal==='rent'&&/m3|m6|y1/.test(p.pay)?`<div class="stat"><small>المقدم المطلوب</small><b>${money(p.price*({m3:3,m6:6,y1:12}[p.pay]))}</b></div>`:''}`:''}<div class="stat"><small>الحالة</small><b>${p.furn?'مفروش':'غير مفروش'}</b></div>${p.floor?`<div class="stat"><small>الدور</small><b>${esc(p.floor)}</b></div>`:''}${p.age?`<div class="stat"><small>عمر العقار</small><b>${esc(p.age)} سنة</b></div>`:''}${p.street?`<div class="stat"><small>عرض الشارع</small><b>${esc(p.street)} م</b></div>`:''}<div class="stat"><small>المعلن</small><b>${esc(p.otype)}</b></div></div>
-   ${(p.videos||[]).length?'':`<div class="sec" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>ما في فيديو لهذا العقار. اطلب من المعلن جولة فيديو قبل ما تقرر.</span><a class="btn wa" style="display:grid;place-items:center;text-decoration:none;height:42px" href="${wa}?text=${encodeURIComponent('السلام عليكم، شفت إعلانك في تطبيق ديار: '+p.title+'. ممكن ترسل لي فيديو للسكن أو نعمل مكالمة فيديو أشوف فيها البيت؟')}" target="_blank" rel="noopener">اطلب جولة فيديو</a></div>`}
+   ${(p.videos||[]).length?'':`<div class="sec" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>ما في فيديو لهذا العقار. اطلب من المعلن جولة فيديو قبل ما تقرر.</span><button class="btn" style="height:42px" data-chat="${esc(p.id)}" data-pre="ممكن فيديو للسكن أو مكالمة فيديو أشوف فيها البيت؟">اطلب جولة فيديو</button></div>`}
    ${(()=>{let peers=all().filter(x=>x.deal===p.deal&&x.city===p.city&&x.hood===p.hood&&x.area>0);let where='الحي';if(peers.length<3){peers=all().filter(x=>x.deal===p.deal&&x.city===p.city&&x.area>0);where='المدينة'}if(peers.length<2||!p.area)return '';const m=peers.reduce((a,x)=>a+x.price/x.area,0)/peers.length,me=p.price/p.area,d=Math.round((me-m)/m*100);return `<div class="sec"><h3>مقارنة السعر</h3><div class="cmp"><span>متوسط سعر المتر في ${where}: <b>${money(m)}</b></span><span class="pill ${d<-3?'lo':d>3?'hi':'eq'}">${d<-3?'أرخص من المتوسط بـ '+nf(-d)+'%':d>3?'أغلى من المتوسط بـ '+nf(d)+'%':'قريب من المتوسط'}</span></div><p class="note" style="margin-top:6px">محسوب من ${nf(peers.length)} إعلان ${p.deal==='sale'?'بيع':'إيجار'} في ${where}.</p></div>`})()}
-   ${p.deal==='daily'?`<div class="sec"><h3>احجز</h3><div class="book"><div><label class="f" for="bFrom">من</label><input class="in" id="bFrom" type="date"></div><div><label class="f" for="bTo">إلى</label><input class="in" id="bTo" type="date"></div></div><div class="total" id="bTotal">اختار التواريخ</div><a class="btn gold" id="bSend" data-book="${esc(p.id)}" href="#" style="display:grid;place-items:center;text-decoration:none;margin-top:10px">اطلب الحجز على واتساب</a></div>`:''}
+   ${p.deal==='daily'?`<div class="sec"><h3>احجز</h3><div class="book"><div><label class="f" for="bFrom">من</label><input class="in" id="bFrom" type="date"></div><div><label class="f" for="bTo">إلى</label><input class="in" id="bTo" type="date"></div></div><div class="total" id="bTotal">اختار التواريخ</div><button class="btn gold" id="bSend" data-book="${esc(p.id)}" style="width:100%;margin-top:10px">اطلب الحجز عبر ديار</button></div>`:''}
    ${p.deal==='rent'?`<div class="sec" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>اتفقت مع المالك؟ جهّز عقد إيجار مكتوب.</span><button class="btn ghost" data-contract="${esc(p.id)}" style="height:42px">اعمل عقد إيجار</button></div>`:''}
    <div class="sec"><h3>الخدمات القريبة (1.5 كم)</h3><div id="nearby" class="loc">جاري البحث عن المساجد والمدارس والمستشفيات...</div></div>
    <div class="sec"><h3>الخدمات والكهرباء والمويه</h3><div class="svc">${Object.entries(SVCS).map(([k,v])=>`<div class="${p.svc.includes(k)?'yes':'no'}">${p.svc.includes(k)?'✓':'–'} <span>${v}</span></div>`).join('')}</div></div>
    <div class="sec"><h3>الموقع</h3><div class="loc">${esc(p.hood)}، ${esc(CN[p.city])}</div><div class="minimap" id="dmap"></div><a class="maphint" href="https://www.google.com/maps?q=${pLL(p).join(',')}" target="_blank" rel="noopener">افتح في خرائط جوجل للاتجاهات</a></div><div class="sec"><h3>الوصف</h3><p style="margin:0">${esc(p.desc)}</p></div>
-   <div class="sec owner"><div class="av">${esc(p.owner.trim()[0]||'؟')}</div><div style="flex:1"><b>${esc(p.owner)}</b><div class="loc">${esc(p.otype)}${p.verified?' · رقم موثّق':''} · ${esc(p.phone)}</div></div></div>
+   <div class="sec owner"><div class="av">${esc(p.owner.trim()[0]||'؟')}</div><div style="flex:1"><b>${esc(p.owner)}</b><div class="loc">${esc(p.otype)}${p.verified?' · موثّق':''} · 🔒 التواصل عبر ديار فقط</div></div></div>
    <div class="sec"><h3>التقييمات</h3>${(()=>{const v=revs(p);if(!v.length)return '<p class="loc" style="margin:0">ما في تقييمات بعد. كن أول من يقيّم.</p>';const a=avg(p);return `<div class="rate"><div class="rbig">${nf(Math.round(a*10)/10)}<div>${'★'.repeat(Math.round(a))}${'☆'.repeat(5-Math.round(a))}</div><div style="color:var(--mute)">${nf(v.length)} تقييم</div></div><div>${[5,4,3,2,1].map(s=>{const c=v.filter(x=>x.s===s).length;return `<div class="rrow"><span>${nf(s)}★</span><div class="ibar"><i style="width:${c/v.length*100}%"></i></div><span>${nf(c)}</span></div>`}).join('')}</div></div>${v.slice(0,4).map(x=>`<div class="rev"><b>${esc(x.n)}</b> <span class="stars">${'★'.repeat(x.s)}</span><p>${esc(x.t)}</p><div class="loc">${ago(x.d||0)}</div></div>`).join('')}`})()}
     <div class="rev"><b>قيّم هذا العقار</b><div class="pick" id="pick">${[5,4,3,2,1].map(s=>`<button data-star="${s}" aria-label="${s} نجوم">★</button>`).join('')}</div><input class="in" id="rvName" placeholder="اسمك" style="margin-top:6px"><textarea class="in" id="rvText" placeholder="تجربتك مع العقار أو المالك" style="margin-top:6px"></textarea><div class="err" id="rvErr"></div><button class="btn ghost" data-rv="${esc(p.id)}">نشر التقييم</button></div></div>
    ${sim.length?`<h3 style="margin:16px 0 8px">عقارات مشابهة في ${esc(CN[p.city])}</h3><div class="list">${sim.map(card).join('')}</div>`:''}
-   <p class="note">لا تحوّل أي مقدم قبل معاينة العقار ومطابقة شهادة البحث مع اسم المالك.</p>
-   <div class="actions"><a class="btn wa" href="${wa}" target="_blank" rel="noopener" style="display:grid;place-items:center;text-decoration:none">واتساب</a><a class="btn" href="tel:${esc(p.phone.replace(/\s/g,''))}" style="display:grid;place-items:center;text-decoration:none">اتصال</a><button class="btn ghost" data-fav="${esc(p.id)}" aria-pressed="${S.favs.includes(p.id)}">${S.favs.includes(p.id)?'محفوظ ♥':'حفظ'}</button></div>
+   <p class="note">لحمايتك: كل التواصل والمعاينات تتم عبر ديار. لا تحوّل أي مقدم قبل المعاينة ومطابقة شهادة البحث مع اسم المالك.</p>
+   <div class="actions"><button class="btn" data-chat="${esc(p.id)}">💬 راسل ديار</button><button class="btn gold" data-chat="${esc(p.id)}" data-pre="أبغى أعاين العقار. الأوقات المناسبة لي: ">اطلب معاينة</button><button class="btn ghost" data-fav="${esc(p.id)}" aria-pressed="${S.favs.includes(p.id)}">${S.favs.includes(p.id)?'محفوظ ♥':'حفظ'}</button></div>
   </div>`);
   loadLF().then(()=>miniMap('dmap',pLL(p),false));loadVids();nearby(pLL(p));
 }
@@ -602,8 +614,7 @@ async function nearby(ll){const el=$('#nearby');if(!el)return;const key=ll.map(x
   const e=$('#nearby');if(!e)return;const rows=NEAR.filter(([k])=>g[k]).map(([k,n,i])=>{const a=g[k].sort((x,y)=>x.d-y.d);const m=Math.round(a[0].d*1000);return `<div>${i} <b>${nf(a.length)} ${n}</b><small>الأقرب ${m<1000?nf(m)+' م':nf(Math.round(m/100)/10)+' كم'}${a[0].n?' · '+esc(a[0].n):''}</small></div>`});
   e.className='';e.innerHTML=rows.length?`<div class="near">${rows.join('')}</div><p class="note">من بيانات خرائط OpenStreetMap، وممكن تكون ناقصة في بعض الأحياء.</p>`:'<span class="loc">ما لقينا خدمات مسجّلة في الخريطة حول العقار.</span>'}
 function bookCalc(){const f=$('#bFrom'),t=$('#bTo'),o=$('#bTotal'),b=$('#bSend');if(!f||!t)return;const p=all().find(x=>x.id===b.dataset.book);const n=Math.round((new Date(t.value)-new Date(f.value))/864e5);
-  if(!(n>0)){o.textContent='اختار التواريخ';b.href='#';return 0}o.textContent=`${nf(n)} ليالي × ${money(p.price)} = ${money(n*p.price)}`;b.target='_blank';b.rel='noopener';
-  b.href='https://wa.me/249'+p.phone.replace(/\D/g,'').replace(/^0/,'')+'?text='+encodeURIComponent(`السلام عليكم، شفت إعلانك في تطبيق ديار: ${p.title}. أبغى أحجز من ${f.value} إلى ${t.value} (${n} ليالي). هل متاح؟`);return n}
+  if(!(n>0)){o.textContent='اختار التواريخ';return 0}o.textContent=`${nf(n)} ليالي × ${money(p.price)} = ${money(n*p.price)}`;b.dataset.pre=`أبغى أحجز من ${f.value} إلى ${t.value} (${n} ليالي). هل متاح؟`;return n}
 function contract(id){const p=all().find(x=>x.id===id)||{};const today=new Date().toISOString().slice(0,10);
   openSheet(head('عقد إيجار')+`<div class="pbody"><p style="margin-top:0;color:var(--mute)">عبّي البيانات ويطلع لك عقد جاهز تطبعه أو ترسله واتساب. راجعه مع محامٍ قبل التوقيع إذا المبلغ كبير.</p>
   <div class="row2"><div><label class="f" for="cL">اسم المؤجر</label><input class="in" id="cL" value="${esc(p.otype==='مالك'?p.owner:'')}"></div><div><label class="f" for="cLid">رقم هوية المؤجر</label><input class="in" id="cLid"></div></div>
@@ -673,7 +684,8 @@ function renderAdd(){
     <label class="f" for="aDesc">الوصف</label><textarea class="in" id="aDesc" placeholder="الطابق، الحالة، القرب من الخدمات...">${esc(d.desc)}</textarea>`,
    `<label class="f">المعلن</label><div class="opts">${['مالك','سمسار','مكتب'].map(v=>o(v,v,d.otype===v,'data-do')).join('')}</div>
     <label class="f" for="aOwner">الاسم</label><input class="in" id="aOwner" value="${esc(d.owner)}">
-    <label class="f" for="aPhone">رقم الهاتف / واتساب</label><input class="in" id="aPhone" inputmode="tel" value="${esc(d.phone)}" placeholder="0912 345 678">
+    <label class="f" for="aPhone">رقم الهاتف (يظهر لإدارة ديار فقط، ما بيظهر في الإعلان)${d.server?' – اتركه فاضي عشان يفضل الرقم القديم':''}</label><input class="in" id="aPhone" inputmode="tel" value="${esc(d.phone)}" placeholder="0912 345 678">
+    <label class="f">شروط النشر</label><button type="button" class="opt" data-dag="1" aria-pressed="${!!d.agree}">${d.agree?'✓ ':''}أوافق على شروط ديار</button><p class="note" style="margin-top:6px">التواصل مع المستأجرين والمشترين يتم عبر ديار فقط، ورقمك ما بيظهر لأي زول غير إدارة ديار. ممنوع كتابة أرقام أو حسابات تواصل في الإعلان. ولديار عمولة متفق عليها عند إتمام الإيجار أو البيع عن طريقها.</p>
     <div class="sec" style="margin-top:16px"><b>معاينة</b><div class="list" style="margin-top:8px">${card(Object.assign({id:'preview',days:0,svc:[],verified:false},d,{price:+d.price||0,area:+d.area||0}))}</div></div>`];
   const names=['النوع والموقع','السعر والتفاصيل','الصور والوصف','بيانات التواصل'];
   openSheet(head(d.id?'تعديل الإعلان':'أضف إعلان')+`<div class="pbody"><div class="steps">${names.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div><b>${nf(step+1)}. ${names[step]}</b>${steps[step]}<div class="err" id="aErr"></div>
@@ -686,8 +698,8 @@ function readAdd(){const d=draft,v=id=>{const e=$('#'+id);return e?e.value.trim(
   const b=v('aBeds'),ba=v('aBaths');if(b!==null)d.beds=+b||0;if(ba!==null)d.baths=+ba||0;}
 function validate(){const d=draft;
   if(step===0&&!d.hood)return 'اكتب اسم الحي';
-  if(step===1){if(!d.title)return 'اكتب عنوان الإعلان';if(!(+d.price>0))return 'اكتب السعر بالأرقام';if(!(+d.area>0))return 'اكتب المساحة'}
-  if(step===3){if(!d.owner)return 'اكتب الاسم';if(d.phone.replace(/\D/g,'').length<9)return 'رقم الهاتف غير صحيح'}
+  if(step===1){if(!d.title)return 'اكتب عنوان الإعلان';if(!(+d.price>0))return 'اكتب السعر بالأرقام';if(!(+d.area>0))return 'اكتب المساحة';const cr=contactWhy(d.title+' \n '+(d.desc||''));if(cr)return 'ممنوع '+cr+' في العنوان أو الوصف، التواصل يتم عبر ديار'}
+  if(step===3){if(!d.owner)return 'اكتب الاسم';if(!(d.server&&!d.phone)&&String(d.phone||'').replace(/\D/g,'').length<9)return 'رقم الهاتف غير صحيح';const cr=contactWhy(d.title+' \n '+(d.desc||'')+' \n '+d.owner);if(cr)return 'ممنوع '+cr+' في الإعلان، التواصل يتم عبر ديار';if(!d.agree)return 'لازم توافق على شروط ديار'}
   return '';}
 const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
 async function publish(){const d=draft;d.price=+d.price;d.area=+d.area;
@@ -698,7 +710,7 @@ async function publish(){const d=draft;d.price=+d.price;d.area=+d.area;
     const photos=[];for(let i=0;i<d.photos.length;i++){const u=d.photos[i];if(/^https?:/.test(u)){photos.push(u);continue}if(btn)btn.textContent='رفع الصور '+nf(i+1)+' من '+nf(d.photos.length);const b=await (await fetch(u)).blob();photos.push(await up(id+'/p'+i+'-'+Date.now()+'.jpg',b,'image/jpeg'))}
     const videos=[];for(let i=0;i<(d.videos||[]).length;i++){const k=d.videos[i];if(/^https?:/.test(k)){videos.push(k);continue}if(btn)btn.textContent='رفع الفيديو '+nf(i+1)+' من '+nf(d.videos.length);const b=await getMedia(k);if(!b)continue;if(b.size>50*1024*1024){toast('فيديو أكبر من 50 ميجا ما ينرفع، قصّره وحاول');continue}const ext=((b.type||'video/mp4').split('/')[1]||'mp4').replace(/[^a-z0-9]/g,'').slice(0,5)||'mp4';videos.push(await up(id+'/v'+i+'-'+Date.now()+'.'+ext,b,b.type||'video/mp4'))}
     if(btn)btn.textContent='حفظ الإعلان...';
-    const row={deal:d.deal,type:d.type,city:d.city,hood:d.hood,title:d.title,price:d.price,pay:d.deal==='rent'?(d.pay||'m1'):d.deal==='daily'?'d':'',beds:d.beds,baths:d.baths,area:d.area,svc:d.svc,furn:!!d.furn,otype:d.otype,owner:d.owner,phone:d.phone,descr:d.desc,lat:d.lat||null,lng:d.lng||null,floor:d.floor||'',age:d.age||'',street:d.street||'',photos,videos};
+    const row={deal:d.deal,type:d.type,city:d.city,hood:d.hood,title:d.title,price:d.price,pay:d.deal==='rent'?(d.pay||'m1'):d.deal==='daily'?'d':'',beds:d.beds,baths:d.baths,area:d.area,svc:d.svc,furn:!!d.furn,otype:d.otype,owner:d.owner,...(d.phone?{phone:d.phone}:{}),descr:d.desc,lat:d.lat||null,lng:d.lng||null,floor:d.floor||'',age:d.age||'',street:d.street||'',photos,videos};
     if(d.server)await rpc('edit_listing',{lid:id,tok,data:row});
     else{await sb('/rest/v1/listings',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(Object.assign({id,owner_token:tok},row))});S.tok=S.tok||{};S.tok[id]=tok;if(d.id)S.mine=S.mine.filter(p=>p.id!==d.id)}
     save();draft=null;step=0;closeSheet();await syncServer();U.view='mine';render();toast(d.server?'تم حفظ التعديل':'تم نشر إعلانك ويظهر لكل الناس');
@@ -713,10 +725,77 @@ function reqForm(){openSheet(head('أضف طلب بحث')+`<div class="pbody"><p
 function tips(){openSheet(head('نصائح قبل الإيجار أو الشراء')+`<div class="pbody"><div class="sec"><h3>قبل الشراء</h3><p style="margin:0">اطلب شهادة بحث حديثة من مكتب تسجيلات الأراضي، وتأكد أن اسم البائع مطابق. راجع المخطط والحدود على الطبيعة، ووثّق البيع عند محامٍ.</p></div><div class="sec"><h3>قبل الإيجار</h3><p style="margin:0">عاين العقار بنفسك قبل دفع أي مقدم. اكتب عقداً فيه مدة الإيجار والمقدم ومن يدفع الكهرباء والمويه، واطلب إيصالاً لكل دفعة.</p></div><div class="sec"><h3>الكهرباء والمويه</h3><p style="margin:0">اسأل عن عدد ساعات الكهرباء في الحي، ووجود مولد أو طاقة شمسية، ومصدر المويه وسعة الخزان.</p></div></div>`)}
 function alertsView(){openSheet(head('تنبيهاتي')+`<div class="pbody">${S.alerts.length?S.alerts.map((a,i)=>`<div class="sec" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(a)}</span><button class="opt" data-rma="${i}">حذف</button></div>`).join(''):'<div class="empty"><b>ما عندك تنبيهات</b>من صفحة البحث اضغط «تنبيهني بالجديد».</div>'}</div>`)}
 
+/* ---------- chat through Diyar (broker): searcher <-> Diyar admin ---------- */
+const AR='٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
+const norm=t=>String(t||'').toLowerCase().replace(/[٠-٩۰-۹]/g,c=>String(AR.indexOf(c)%10));
+function contactWhy(t,prev=''){const d=norm(t);
+  for(const m of d.match(/[+0-9][0-9\s.\-_/()]{7,}[0-9]/g)||[]){const g=m.replace(/\D/g,'');if(g.length>=9&&g.length<=15&&!g.endsWith('000'))return 'رقم هاتف'}
+  if(/(واتس|وتس|whats|wa\.me|تلفون|تيلفون|رقمي|جوالي|موبايل|نمرتي|نمره|نمرة|اتصل علي|كلمني|فيس|facebook|انستا|insta|تلجرام|تليجرام|telegram|سناب|snap|ايميل|إيميل|email|gmail|hotmail|yahoo|@|http|www\.|\.com|\.net|\.sd)/.test(d))return 'وسيلة تواصل خارجية';
+  if((d.match(/(صفر|واحد|اثنين|اتنين|إتنين|ثلاثة|تلاتة|تلاته|ثلاثه|ثلاث|تلات|اربعة|أربعة|اربعه|خمسة|خمسه|ستة|سته|سبعة|سبعه|ثمانية|تمانية|تمانيه|تسعة|تسعه|zero|one|two|three|four|five|six|seven|eight|nine)/g)||[]).length>=4)return 'رقم مكتوب بالحروف';
+  const p=norm(prev);if(/[0-9]{2,}/.test(d)&&(p+d).replace(/\D/g,'').length>=8&&d.replace(/[0-9\s.\-_/]/g,'').length<=6)return 'رقم مقسّم على كذا رسالة';
+  return ''}
+S.th=S.th||{};S.nm=S.nm||'';
+let CH=null,chTimer=0,unreadN=0,ADM='',verTap=0;
+const fmtT=t=>new Date(t).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+function chat(lid,kind='chat',pre=''){
+  const p=all().find(x=>x.id===lid)||{title:'إعلان'};const key=(kind==='feat'?'f:':'')+lid;
+  let th=S.th[key];if(!th){th={id:rid(),lid,title:(kind==='feat'?'طلب تمييز: ':'')+p.title,kind};S.th[key]=th;save()}
+  CH=th;
+  openSheet(head('💬 '+esc(th.title))+`<div class="pbody"><div class="lock">🔒 رسالتك بتوصل لإدارة ديار، ونحن بنتواصل مع المالك ونرد عليك هنا. ممنوع مشاركة أرقام الهواتف أو حسابات التواصل.</div>
+   ${S.nm?'':'<label class="f" for="cName">اسمك</label><input class="in" id="cName" autocomplete="name">'}
+   <div class="chat" id="chatBox"><p class="loc" style="text-align:center">جاري التحميل…</p></div><div class="err" id="cErr"></div>
+   <div class="compose"><textarea class="in" id="cMsg" rows="2" placeholder="اكتب رسالتك…">${esc(pre||'')}</textarea><button class="btn" data-csend="1">إرسال</button></div></div>`);
+  loadChat();clearInterval(chTimer);chTimer=setInterval(()=>{if(!$('#chatBox')){clearInterval(chTimer);return}loadChat()},8000)}
+async function loadChat(){const box=$('#chatBox');if(!box||!CH)return;
+  try{const m=await rpc('chat_get',{tid:CH.id});
+    box.innerHTML=m.length?m.map(x=>`<div class="msg ${x.sender==='user'?'me':'them'}">${x.sender==='admin'?'<b style="font-size:12.5px">إدارة ديار</b>\n':''}${esc(x.body)}<small>${fmtT(x.created_at)}</small></div>`).join(''):'<p class="loc" style="text-align:center">ابدأ المحادثة، ونرد عليك في أقرب وقت.</p>';
+    box.scrollTop=box.scrollHeight}catch(_){box.innerHTML='<p class="loc" style="text-align:center">تأكد من الإنترنت</p>'}}
+async function sendChat(){const ta=$('#cMsg'),er=$('#cErr'),nmI=$('#cName'),body=ta.value.trim();if(!body||!CH)return;
+  if(nmI){const v=nmI.value.trim();if(!v){er.textContent='اكتب اسمك';return}S.nm=v}
+  const why=contactWhy(body)||contactWhy(S.nm);if(why){er.textContent='ما بنقدر نرسل الرسالة لأن فيها '+why+'. التواصل يتم عبر ديار فقط.';return}
+  er.textContent='';ta.disabled=true;
+  try{const r=await rpc('chat_send',{tid:CH.id,lid:CH.lid,ttl:CH.title,nm:S.nm,body,knd:CH.kind});
+    if(r&&r.ok===false)er.textContent='ما بنقدر نرسل الرسالة لأن فيها '+r.reason+'. التواصل يتم عبر ديار فقط.';
+    else{ta.value='';CH.sent=1;save();if(nmI){nmI.previousElementSibling.remove();nmI.remove()}toast('وصلت رسالتك لديار');await loadChat()}}
+  catch(_){er.textContent='تأكد من الإنترنت وحاول تاني'}
+  ta.disabled=false;ta.focus()}
+async function checkUnread(){const ids=Object.values(S.th).filter(t=>t.sent).map(t=>t.id);if(!ids.length)return;
+  try{const n=await rpc('my_unread',{tids:ids});if(n!==unreadN){if(n>unreadN)toast('عندك '+nf(n)+' رسالة جديدة من ديار');unreadN=n;if(U.view==='more'&&!$('#sheet').classList.contains('on'))render()}}catch(_){}}
+function inbox(){const L=Object.entries(S.th).filter(([k,t])=>t.sent).reverse();
+  openSheet(head('رسائلي')+`<div class="pbody"><div class="morelist">${L.length?L.map(([k,t])=>`<button data-thread="${esc(k)}"><span><b>${esc(t.title)}</b><small>محادثة مع إدارة ديار</small></span><span>‹</span></button>`).join(''):'<div class="empty"><b>ما في رسائل بعد</b>افتح أي إعلان واضغط «راسل ديار» أو «اطلب معاينة».</div>'}</div></div>`)}
+function adminLogin(){openSheet(head('لوحة الإدارة')+`<div class="pbody"><label class="f" for="admPin">رمز المسؤول</label><input class="in" id="admPin" type="password" autocomplete="current-password"><div class="err" id="admErr"></div><div class="actions"><button class="btn" data-admgo="1">دخول</button></div></div>`)}
+async function adminHome(tab='th'){if(!ADM)return adminLogin();let h='';
+  try{if(tab==='th'){const L=await rpc('admin_threads',{pin:ADM});
+      h=L.length?L.map(t=>`<button class="thr" data-admth="${esc(t.id)}"><b>${esc(t.title||'—')}</b><span class="loc">${esc(t.name||'')} · ${fmtT(t.last_at)}${t.kind==='feat'?' · طلب تمييز':''}</span><span class="loc">${esc((t.last||'').slice(0,90))}</span>${t.unread_admin?`<span class="ub">${nf(t.unread_admin)} جديدة</span>`:''}</button>`).join(''):'<div class="empty"><b>ما في محادثات بعد</b></div>'}
+    else{const B=await rpc('admin_blocked',{pin:ADM});
+      h=B.length?B.map(b=>`<div class="req"><b>${esc(b.name||'بدون اسم')} · ${esc(b.reason)}</b><span>${esc(b.body)}</span><span class="loc">${fmtT(b.created_at)}</span></div>`).join(''):'<div class="empty"><b>ما في محاولات مخالفة</b></div>'}}
+  catch(_){ADM='';return adminLogin()}
+  openSheet(head('لوحة الإدارة')+`<div class="pbody"><div class="seg" style="margin-bottom:12px;width:max-content"><button data-admtab="th" aria-pressed="${tab==='th'}">المحادثات</button><button data-admtab="bl" aria-pressed="${tab==='bl'}">محاولات المخالفة</button></div><div style="display:grid;gap:10px">${h}</div></div>`)}
+async function adminThread(tid){let r;try{r=await rpc('admin_get',{pin:ADM,tid})}catch(_){toast('تأكد من الإنترنت');return}
+  const t=r.thread||{},l=r.listing;
+  openSheet(head('💬 '+esc(t.title||''))+`<div class="pbody"><div class="sec" style="margin-top:0"><b>${esc(t.name||'')}</b> <span class="loc">(صاحب الرسالة)</span>${l?`<div class="loc" style="margin-top:6px">المعلن: ${esc(l.owner)} · ${esc(l.otype||'')} · <a href="tel:${esc(String(l.phone||'').replace(/\s/g,''))}" dir="ltr">${esc(l.phone||'')}</a></div><button class="btn ${l.featured?'ghost':'gold'}" style="height:40px;margin-top:8px" data-admfeat="${esc(t.listing_id)}" data-val="${l.featured?'0':'1'}" data-tid="${esc(tid)}">${l.featured?'إلغاء التمييز':'⭐ ميّز الإعلان'}</button>`:''}</div>
+   <div class="chat" id="admBox">${(r.messages||[]).map(x=>`<div class="msg ${x.sender==='admin'?'me':'them'}">${esc(x.body)}<small>${fmtT(x.created_at)}</small></div>`).join('')}</div>
+   <div class="compose"><textarea class="in" id="admMsg" rows="2" placeholder="ردّك باسم إدارة ديار…"></textarea><button class="btn" data-admsend="${esc(tid)}">إرسال</button></div>
+   <button class="btn ghost" data-admtab="th" style="width:100%">‹ كل المحادثات</button></div>`);
+  const b=$('#admBox');if(b)b.scrollTop=b.scrollHeight}
+
 /* events */
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-open],[data-close],a,g[data-mapcity],#sOpen');if(!t)return;const D=t.dataset;
   if(D.close!==undefined){closeSheet();return}
+  if(D.chat){chat(D.chat,'chat',D.pre||'');return}
+  if(D.csend){sendChat();return}
+  if(D.inbox){inbox();return}
+  if(D.thread){const th=S.th[D.thread];if(th)chat(th.lid,th.kind);return}
+  if(D.feat){const p=mineList().find(x=>x.id===D.feat);if(p&&p.featured){toast('إعلانك مميز ⭐');return}chat(D.feat,'feat','أبغى أميّز إعلاني عشان يظهر في أول القائمة. كيف أدفع؟');return}
+  if(D.dag){readAdd();draft.agree=!draft.agree;renderAdd();return}
+  if(D.admin){adminHome();return}
+  if(D.admgo){ADM=$('#admPin').value;try{await rpc('admin_threads',{pin:ADM});S.isAdmin=true;save();adminHome()}catch(_){ADM='';$('#admErr').textContent='الرمز غلط'}return}
+  if(D.admtab){adminHome(D.admtab);return}
+  if(D.admth){adminThread(D.admth);return}
+  if(D.admsend){const v=$('#admMsg').value.trim();if(!v)return;try{await rpc('admin_reply',{pin:ADM,tid:D.admsend,body:v});adminThread(D.admsend)}catch(_){toast('تأكد من الإنترنت')}return}
+  if(D.admfeat){try{await rpc('admin_feature',{pin:ADM,lid:D.admfeat,val:D.val==='1'});toast(D.val==='1'?'تم تمييز الإعلان ⭐':'تم إلغاء التمييز');syncServer();adminThread(D.tid)}catch(_){toast('تأكد من الإنترنت')}return}
+  if(D.ver){if(++verTap>=5){verTap=0;adminHome()}return}
   if(D.sclear!==undefined){U.city='all';U.hood='';U.q='';U.bounds=null;U.mv=null;render();return}
   if(t.id==='sOpen'){searchSheet();return}
   if(D.sug){applySug(JSON.parse(D.sug));return}
@@ -751,7 +830,7 @@ document.addEventListener('click',async e=>{
   if(D.rmp!==undefined){readAdd();draft.photos.splice(+D.rmp,1);renderAdd();return}
   if(D.contract){contract(D.contract);return}
   if(t.id==='cMake'){const tx=contractText();$('#cOut').innerHTML=`<div class="contract">${esc(tx)}</div><div class="actions"><button class="btn" data-copy="${esc(tx)}">نسخ العقد</button><a class="btn wa" style="display:grid;place-items:center;text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(tx)}" target="_blank" rel="noopener">إرسال واتساب</a></div>`;$('#cOut').scrollIntoView({block:'start'});return}
-  if(D.book){if(!bookCalc()){e.preventDefault();toast('اختار تاريخ الوصول والمغادرة')}return}
+  if(D.book){if(!bookCalc())toast('اختار تاريخ الوصول والمغادرة');else chat(D.book,'chat',t.dataset.pre);return}
   if(D.match){const q=[...SR,...S.reqs,...REQS0].find(x=>x.id===D.match);U.tab='rent';U.city=q.city;U.hood='';U.q='';U.f={type:[q.type],min:'',max:String(Math.round(q.max/1000)),beds:q.beds||0,svc:[],verified:false,furn:false};U.bounds=null;U.mv=null;render();window.scrollTo(0,0);return}
   if(D.rmv!==undefined){readAdd();draft.videos.splice(+D.rmv,1);renderAdd();return}
   if(D.star){const n=+D.star;document.querySelectorAll('#pick button').forEach(b=>b.classList.toggle('on',+b.dataset.star<=n));$('#pick').dataset.v=n;return}
@@ -775,7 +854,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classLi
 document.addEventListener('input',e=>{if(e.target.id==='q')drawSugs(e.target.value)});
 document.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'){const v=e.target.value.trim();applySug(v?{k:'q',q:v}:{k:'city',id:U.city==='all'?'pts':U.city})}if(e.target.id==='sOpen'&&e.key==='Enter')searchSheet()});
 window.diyarBack=()=>{if($('#sheet').classList.contains('on')){closeSheet();return true}if(U.view!=='home'){U.view='home';render();return true}return false};
-render();syncServer();setInterval(()=>{if(!$('#sheet').classList.contains('on'))syncServer()},120000);
+render();syncServer();setInterval(()=>{if(!$('#sheet').classList.contains('on'))syncServer()},120000);checkUnread();setInterval(checkUnread,60000);
 }
 </script>
 </body>
