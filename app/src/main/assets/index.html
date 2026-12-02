@@ -540,7 +540,7 @@ function renderReqs(){
 function renderFavs(){const r=all().filter(p=>S.favs.includes(p.id));
   return `<h2 style="margin:6px 0 12px">المفضلة</h2>`+(r.length?`<div class="list">${r.map(card).join('')}</div>`:`<div class="empty"><b>لا توجد عقارات مفضلة</b>اضغط على القلب في أي إعلان لحفظه هنا.<br><br><button class="btn" data-go="home">تصفّح العقارات</button></div>`)}
 function renderMine(){
-  return `<h2 style="margin:6px 0 12px">إعلاناتي</h2>`+(mineList().length?`<div class="list">${mineList().map(p=>card(p).replace('</article>',`<div class="mine" style="grid-column:1/-1">${p.pstate&&p.pstate!=='live'?`<button data-pay="${esc(p.id)}" style="border-color:var(--gold);font-weight:700">${p.pstate==='review'?'⏳ الإشعار قيد المراجعة':p.pstate==='rejected'?'❌ الإشعار مرفوض، أعد الإرسال':'💳 ادفع رسوم النشر'}</button>`:''}<span class="loc">${nf(p.views||0)} مشاهدة</span><button data-feat="${esc(p.id)}">${p.featured?'مميز ⭐':'ميّز إعلاني'}</button><button data-edit="${esc(p.id)}">تعديل</button><button data-st="${esc(p.id)}">${p.status?'إعادة التفعيل':(p.deal==='rent'?'تم التأجير':'تم البيع')}</button><button data-del="${esc(p.id)}">حذف</button></div></article>`)).join('')}</div>`:`<div class="empty"><b>ما نشرت أي إعلان بعد</b>انشر عقارك ليظهر للباحثين في كل المدن، مجاناً.<br><br><button class="btn gold" data-go="add">أضف إعلانك</button></div>`)}
+  return `<h2 style="margin:6px 0 12px">إعلاناتي</h2>${QS?`<div class="lock" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>${QS.until?'✓ مشترك حتى '+new Date(QS.until).toLocaleDateString('ar-EG'):QS.pending?'⏳ طلب اشتراكك قيد المراجعة':'استخدمت '+nf(Math.min(QS.used,QS.free))+' من '+nf(QS.free)+' إعلانات مجانية'}</span><button class="btn ghost" style="height:36px" data-sub="1">${QS.until?'جدّد الاشتراك':'اشترك شهرياً'}</button></div>`:''}`+(mineList().length?`<div class="list">${mineList().map(p=>card(p).replace('</article>',`<div class="mine" style="grid-column:1/-1">${p.pstate&&p.pstate!=='live'?`<button data-pay="${esc(p.id)}" style="border-color:var(--gold);font-weight:700">${p.pstate==='review'?'⏳ الإشعار قيد المراجعة':p.pstate==='rejected'?'❌ الإشعار مرفوض، أعد الإرسال':'💳 ادفع رسوم النشر'}</button>`:''}<span class="loc">${nf(p.views||0)} مشاهدة</span><button data-feat="${esc(p.id)}">${p.featured?'مميز ⭐':'ميّز إعلاني'}</button><button data-edit="${esc(p.id)}">تعديل</button><button data-st="${esc(p.id)}">${p.status?'إعادة التفعيل':(p.deal==='rent'?'تم التأجير':'تم البيع')}</button><button data-del="${esc(p.id)}">حذف</button></div></article>`)).join('')}</div>`:`<div class="empty"><b>ما نشرت أي إعلان بعد</b>انشر عقارك ليظهر للباحثين في كل المدن. أول 3 إعلانات مجاناً.<br><br><button class="btn gold" data-go="add">أضف إعلانك</button></div>`)}
 function renderMore(){
   const rows=CITIES.map(c=>{const g=all().filter(p=>p.city===c.id&&p.deal==='rent'&&p.beds>0&&!p.status);return {n:c.n,v:g.length?g.reduce((a,p)=>a+p.price/p.beds,0)/g.length:0,k:g.length}}).filter(x=>x.k).sort((a,b)=>b.v-a.v);
   const mx=Math.max(...rows.map(x=>x.v));
@@ -552,7 +552,7 @@ function renderMore(){
 ${S.isAdmin?'   <button data-admin="1"><span><b>لوحة الإدارة</b><small>الرسائل ومحاولات المخالفة والإعلانات المميزة</small></span><span>‹</span></button>\n':''}   <button data-go="alerts"><span><b>تنبيهاتي</b><small>${nf(S.alerts.length)} بحث محفوظ</small></span><span>‹</span></button>
    <button data-contract="x"><span><b>عقد إيجار جاهز</b><small>جهّز عقد مكتوب بين المؤجر والمستأجر</small></span><span>‹</span></button>
    <button data-go="tips"><span><b>نصائح قبل الإيجار أو الشراء</b><small>شهادة البحث، العقد، المقدم</small></span><span>‹</span></button>
-  </div><p class="note">${online===false?'بدون اتصال بالإنترنت: تعرض آخر نسخة محفوظة. ':''}${showSamples()?'تظهر إعلانات تجريبية لين يكتمل نشر 5 إعلانات حقيقية.':''} <button data-ver="1" style="border:0;background:none;color:inherit;opacity:.6;padding:0;font:inherit">· الإصدار ١٦</button></p>`;
+  </div><p class="note">${online===false?'بدون اتصال بالإنترنت: تعرض آخر نسخة محفوظة. ':''}${showSamples()?'تظهر إعلانات تجريبية لين يكتمل نشر 5 إعلانات حقيقية.':''} <button data-ver="1" style="border:0;background:none;color:inherit;opacity:.6;padding:0;font:inherit">· الإصدار ١٧</button></p>`;
 }
 
 function render(){
@@ -705,6 +705,7 @@ const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toStrin
 async function publish(){const d=draft;d.price=+d.price;d.area=+d.area;
   const btn=$('#aNext');if(btn){btn.disabled=true;btn.textContent='جاري النشر...'}
   try{
+    if(!d.server){const q=await rpc('quota_status',{ph:d.phone});S.ph=d.phone;save();if(q&&!q.until&&q.used>=q.free){if(btn){btn.disabled=false;btn.textContent='انشر الإعلان'}subFor(d.phone,d.owner,q);return}}
     const id=d.server?d.id:'L'+Date.now().toString(36)+rid().slice(0,8),tok=d.server?S.tok[d.id]:rid();
     const up=async(path,blob,ct)=>{await sb('/storage/v1/object/media/'+path,{method:'POST',headers:{'Content-Type':ct},body:blob});return SB+'/storage/v1/object/public/media/'+path};
     const photos=[];for(let i=0;i<d.photos.length;i++){const u=d.photos[i];if(/^https?:/.test(u)){photos.push(u);continue}if(btn)btn.textContent='رفع الصور '+nf(i+1)+' من '+nf(d.photos.length);const b=await (await fetch(u)).blob();photos.push(await up(id+'/p'+i+'-'+Date.now()+'.jpg',b,'image/jpeg'))}
@@ -713,8 +714,8 @@ async function publish(){const d=draft;d.price=+d.price;d.area=+d.area;
     const row={deal:d.deal,type:d.type,city:d.city,hood:d.hood,title:d.title,price:d.price,pay:d.deal==='rent'?(d.pay||'m1'):d.deal==='daily'?'d':'',beds:d.beds,baths:d.baths,area:d.area,svc:d.svc,furn:!!d.furn,otype:d.otype,owner:d.owner,...(d.phone?{phone:d.phone}:{}),descr:d.desc,lat:d.lat||null,lng:d.lng||null,floor:d.floor||'',age:d.age||'',street:d.street||'',photos,videos};
     if(d.server)await rpc('edit_listing',{lid:id,tok,data:row});
     else{await sb('/rest/v1/listings',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(Object.assign({id,owner_token:tok},row))});S.tok=S.tok||{};S.tok[id]=tok;if(d.id)S.mine=S.mine.filter(p=>p.id!==d.id)}
-    save();draft=null;step=0;closeSheet();await syncServer();U.view='mine';render();if(d.server)toast('تم حفظ التعديل');else payFor(id,true);
-  }catch(e){if(btn){btn.disabled=false;btn.textContent=d.server?'حفظ التعديل':'انشر الإعلان'}const er=$('#aErr');if(er)er.textContent='ما قدرنا ننشر الإعلان. تأكد من الإنترنت وحاول مرة ثانية.';console.log(e)}}
+    save();loadQuota();draft=null;step=0;closeSheet();await syncServer();U.view='mine';render();if(d.server)toast('تم حفظ التعديل');else payFor(id,true);
+  }catch(e){if(String(e).includes('quota_exceeded')){if(btn){btn.disabled=false;btn.textContent='انشر الإعلان'}subFor(d.phone,d.owner);return}if(btn){btn.disabled=false;btn.textContent=d.server?'حفظ التعديل':'انشر الإعلان'}const er=$('#aErr');if(er)er.textContent='ما قدرنا ننشر الإعلان. تأكد من الإنترنت وحاول مرة ثانية.';console.log(e)}}
 function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.onerror=()=>res(null);im.src=r.result};r.readAsDataURL(file)})}
 
 function reqForm(){openSheet(head('أضف طلب بحث')+`<div class="pbody"><p style="margin-top:0;color:var(--mute)">اكتب اللي تبحث عنه، والملاك والمكاتب يتواصلون معك.</p>
@@ -767,14 +768,19 @@ function adminLogin(){openSheet(head('لوحة الإدارة')+`<div class="pbo
 async function adminHome(tab='th'){if(!ADM)return adminLogin();let h='';
   try{if(tab==='th'){const L=await rpc('admin_threads',{pin:ADM});
       h=L.length?L.map(t=>`<button class="thr" data-admth="${esc(t.id)}"><b>${esc(t.title||'—')}</b><span class="loc">${esc(t.name||'')} · ${fmtT(t.last_at)}${t.kind==='feat'?' · طلب تمييز':''}</span><span class="loc">${esc((t.last||'').slice(0,90))}</span>${t.unread_admin?`<span class="ub">${nf(t.unread_admin)} جديدة</span>`:''}</button>`).join(''):'<div class="empty"><b>ما في محادثات بعد</b></div>'}
+    else if(tab==='sb'){const X=await rpc('admin_subs',{pin:ADM});
+      h=(X.requests.length?X.requests.map(x=>`<div class="req"><b>${esc(x.name||'—')} · <span dir="ltr">0${esc(x.phone)}</span></b><span class="loc">${fmtT(x.created_at)}${x.ref?' · رقم العملية: <b dir="ltr">'+esc(x.ref)+'</b>':''}</span>${+x.ref_used?'<span style="color:var(--red);font-weight:700">⚠️ رقم العملية دا استُخدم قبل كدا!</span>':''}
+        ${x.receipt&&/^data:image\//.test(x.receipt)?`<img src="${esc(x.receipt)}" alt="صورة الإشعار" style="max-width:100%;max-height:420px;border-radius:10px;border:1px solid var(--line)">`:''}
+        <div class="mine"><button data-subok="${x.id}" data-v="1" style="border-color:var(--ok);color:var(--ok);font-weight:700">✓ التحويل وصل، فعّل شهر</button><button data-subok="${x.id}" data-v="0">رفض</button></div></div>`).join(''):'<div class="empty"><b>ما في طلبات اشتراك جديدة</b></div>')
+        +(X.active.length?'<h3 style="margin:8px 0 0">المشتركين</h3>'+X.active.map(a=>`<div class="req"><b dir="ltr" style="text-align:start">0${esc(a.phone)}</b><span class="loc">${new Date(a.until)<new Date()?'انتهى':'ساري حتى'} ${new Date(a.until).toLocaleDateString('ar-EG')}</span></div>`).join(''):'')}
     else if(tab==='pd'){const P=await rpc('admin_pending',{pin:ADM});
       h=P.length?P.map(x=>`<div class="req"><b>${esc(x.title)}</b><span class="loc">${esc(CN[x.city]||'')} · ${money(+x.price)} · ${esc(x.owner)} · <a href="tel:${esc(String(x.phone||'').replace(/\s/g,''))}" dir="ltr">${esc(x.phone||'')}</a></span>
         <span><b>${x.pay_state==='review'?'⏳ أرسل إشعار':x.pay_state==='rejected'?'❌ مرفوض':'لم يدفع بعد'}</b>${x.ref?' · رقم العملية: <b dir="ltr">'+esc(x.ref)+'</b>':''}</span>
         ${x.receipt&&/^data:image\//.test(x.receipt)?`<img src="${esc(x.receipt)}" alt="صورة الإشعار" style="max-width:100%;max-height:420px;border-radius:10px;border:1px solid var(--line)">`:''}
         <div class="mine"><button data-payok="${esc(x.id)}" data-v="1" style="border-color:var(--ok);color:var(--ok);font-weight:700">✓ التحويل وصل، انشر الإعلان</button><button data-payok="${esc(x.id)}" data-v="0">رفض الإشعار</button></div></div>`).join(''):'<div class="empty"><b>ما في طلبات نشر</b>الإعلانات الجديدة اللي بانتظار الدفع بتظهر هنا.</div>'}
     else if(tab==='pc'){const I=await rpc('pay_info',{});
-      h=`<div class="sec" style="margin:0"><p class="loc" style="margin-top:0">الإعلان الجديد ما بينزل للناس إلا بعد ما المعلن يحوّل الرسوم ويرسل الإشعار وأنت توافق. خلي الرسوم صفر عشان الإعلانات تنزل طوالي بدون دفع.</p>
-        <label class="f" for="pcFee">رسوم نشر الإعلان (بالجنيه)</label><input class="in" id="pcFee" inputmode="numeric" value="${esc(I.fee||'')}">
+      h=`<div class="sec" style="margin:0"><p class="loc" style="margin-top:0">كل رقم جوال عنده 3 إعلانات مجانية. بعدها لازم يشترك شهرياً: يحوّل قيمة الاشتراك لحسابك ويرسل الإشعار، وأنت تفعّل اشتراكه من تبويب «الاشتراكات».</p>
+        <label class="f" for="pcFee">سعر الاشتراك الشهري (بالجنيه)</label><input class="in" id="pcFee" inputmode="numeric" value="${esc(I.price||'')}">
         <label class="f" for="pcAcct">رقم حسابك في بنكك</label><input class="in" id="pcAcct" inputmode="numeric" dir="ltr" value="${esc(I.acct)}">
         <label class="f" for="pcName">اسم صاحب الحساب</label><input class="in" id="pcName" value="${esc(I.acct_name)}">
         <label class="f" for="pcNote">ملاحظة للمعلن (اختياري)</label><input class="in" id="pcNote" value="${esc(I.note)}">
@@ -782,7 +788,7 @@ async function adminHome(tab='th'){if(!ADM)return adminLogin();let h='';
     else{const B=await rpc('admin_blocked',{pin:ADM});
       h=B.length?B.map(b=>`<div class="req"><b>${esc(b.name||'بدون اسم')} · ${esc(b.reason)}</b><span>${esc(b.body)}</span><span class="loc">${fmtT(b.created_at)}</span></div>`).join(''):'<div class="empty"><b>ما في محاولات مخالفة</b></div>'}}
   catch(_){ADM='';return adminLogin()}
-  openSheet(head('لوحة الإدارة')+`<div class="pbody"><div class="seg" style="margin-bottom:12px;overflow-x:auto"><button data-admtab="th" aria-pressed="${tab==='th'}">المحادثات</button><button data-admtab="pd" aria-pressed="${tab==='pd'}">طلبات النشر</button><button data-admtab="bl" aria-pressed="${tab==='bl'}">المخالفات</button><button data-admtab="pc" aria-pressed="${tab==='pc'}">الدفع</button></div><div style="display:grid;gap:10px">${h}</div></div>`)}
+  openSheet(head('لوحة الإدارة')+`<div class="pbody"><div class="seg" style="margin-bottom:12px;overflow-x:auto"><button data-admtab="th" aria-pressed="${tab==='th'}">المحادثات</button><button data-admtab="sb" aria-pressed="${tab==='sb'}">الاشتراكات</button><button data-admtab="bl" aria-pressed="${tab==='bl'}">المخالفات</button><button data-admtab="pc" aria-pressed="${tab==='pc'}">الدفع</button></div><div style="display:grid;gap:10px">${h}</div></div>`)}
 async function adminThread(tid){let r;try{r=await rpc('admin_get',{pin:ADM,tid})}catch(_){toast('تأكد من الإنترنت');return}
   const t=r.thread||{},l=r.listing;
   openSheet(head('💬 '+esc(t.title||''))+`<div class="pbody"><div class="sec" style="margin-top:0"><b>${esc(t.name||'')}</b> <span class="loc">(صاحب الرسالة)</span>${l?`<div class="loc" style="margin-top:6px">المعلن: ${esc(l.owner)} · ${esc(l.otype||'')} · <a href="tel:${esc(String(l.phone||'').replace(/\s/g,''))}" dir="ltr">${esc(l.phone||'')}</a></div><button class="btn ${l.featured?'ghost':'gold'}" style="height:40px;margin-top:8px" data-admfeat="${esc(t.listing_id)}" data-val="${l.featured?'0':'1'}" data-tid="${esc(tid)}">${l.featured?'إلغاء التمييز':'⭐ ميّز الإعلان'}</button>`:''}</div>
@@ -813,6 +819,26 @@ async function payFor(id,fresh){let I;try{I=await rpc('pay_info',{})}catch(_){to
 document.addEventListener('change',async e=>{if(e.target.id!=='payImgIn')return;const f=e.target.files[0];if(!f)return;
   payImg=await shrink(f)||'';const d=$('#payDrop');if(d)d.innerHTML=payImg?`<img src="${payImg}" alt="" style="max-width:100%;max-height:260px;border-radius:8px">`:'تعذّر قراءة الصورة، جرّب صورة ثانية'});
 
+/* ---------- 3 free listings per phone, then a monthly subscription ---------- */
+let QS=null;
+async function loadQuota(){if(!S.ph)return;try{QS=await rpc('quota_status',{ph:S.ph});
+  if(QS&&QS.until){const d=(new Date(QS.until)-Date.now())/864e5;if(d<3&&!loadQuota.w){loadQuota.w=1;toast('اشتراكك ينتهي خلال '+nf(Math.max(1,Math.ceil(d)))+' يوم، جدّده من إعلاناتي')}}
+  if(U.view==='mine'&&!$('#sheet').classList.contains('on'))render()}catch(_){}}
+async function subFor(ph,nm,q){ph=ph||S.ph;if(!ph){toast('انشر إعلانك الأول');return}
+  if(!q){try{q=await rpc('quota_status',{ph})}catch(_){toast('تأكد من الإنترنت');return}}if(!q){toast('رقم الهاتف غير صحيح');return}
+  S.ph=ph;save();payImg='';
+  openSheet(head('الاشتراك الشهري')+`<div class="pbody">
+   ${q.pending?'<div class="lock">⏳ وصلنا إشعار اشتراكك وبنراجعه. بعد التأكيد تقدر تنشر بدون حد.</div>':q.until?`<div class="lock">✓ اشتراكك ساري حتى ${new Date(q.until).toLocaleDateString('ar-EG')}. تقدر تجدده من الآن ويُضاف شهر.</div>`:`<div class="lock">استخدمت إعلاناتك المجانية (${nf(q.free)}). عشان تنشر إعلانات أكثر، اشترك شهرياً وانشر بدون حد.</div>`}
+   <div class="sec"><h3>١. حوّل قيمة الاشتراك عن طريق بنكك</h3>
+    <div class="grid2" style="margin:8px 0"><div class="stat"><small>الاشتراك الشهري</small><b>${nf(+q.price)} جنيه</b></div><div class="stat"><small>رقم الحساب</small><b dir="ltr">${esc(q.acct||'—')}</b></div></div>
+    <div class="loc">اسم الحساب: <b>${esc(q.acct_name||'—')}</b></div>${q.note?`<p class="loc" style="margin:6px 0 0">${esc(q.note)}</p>`:''}
+    ${q.acct?`<button class="btn ghost" style="height:40px;margin-top:10px" data-copy="${esc(q.acct)}">نسخ رقم الحساب</button>`:''}</div>
+   <div class="sec"><h3>٢. أرسل لنا الإشعار</h3>
+    <label class="f" for="payRef">رقم العملية</label><input class="in" id="payRef" dir="ltr" inputmode="numeric" placeholder="من رسالة بنكك">
+    <label class="f">صورة الإشعار</label><label class="drop" for="payImgIn" id="payDrop">📷 اضغط لاختيار صورة الإشعار</label><input id="payImgIn" type="file" accept="image/*" hidden>
+    <div class="err" id="payErr"></div>
+    <div class="actions"><button class="btn gold" data-subsend="1" data-nm="${esc(nm||S.nm||'')}">أرسل الإشعار</button></div></div></div>`)}
+
 /* events */
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-open],[data-close],a,g[data-mapcity],#sOpen');if(!t)return;const D=t.dataset;
@@ -831,6 +857,12 @@ document.addEventListener('click',async e=>{
   if(D.admfeat){try{await rpc('admin_feature',{pin:ADM,lid:D.admfeat,val:D.val==='1'});toast(D.val==='1'?'تم تمييز الإعلان ⭐':'تم إلغاء التمييز');syncServer();adminThread(D.tid)}catch(_){toast('تأكد من الإنترنت')}return}
   if(D.ver){if(++verTap>=5){verTap=0;adminHome()}return}
   if(D.pay){payFor(D.pay);return}
+  if(D.sub){subFor();return}
+  if(D.subsend){const ref=$('#payRef').value.trim(),er=$('#payErr');if(!ref&&!payImg){er.textContent='اكتب رقم العملية أو ارفع صورة الإشعار';return}
+    t.disabled=true;t.textContent='جاري الإرسال...';
+    try{await rpc('submit_sub',{ph:S.ph,nm:D.nm||'',ref,receipt:payImg});closeSheet();toast('وصل إشعارك، اشتراكك بيتفعّل بعد التأكد من التحويل');loadQuota()}
+    catch(_){t.disabled=false;t.textContent='أرسل الإشعار';er.textContent='ما قدرنا نرسل الإشعار. تأكد من الإنترنت وحاول تاني.'}return}
+  if(D.subok){try{await rpc('admin_sub_decide',{pin:ADM,rid:+D.subok,ok:D.v==='1'});toast(D.v==='1'?'تم تفعيل الاشتراك شهر ✓':'تم رفض الإشعار');adminHome('sb')}catch(_){toast('تأكد من الإنترنت')}return}
   if(D.paysend){const ref=$('#payRef').value.trim(),er=$('#payErr');if(!ref&&!payImg){er.textContent='اكتب رقم العملية أو ارفع صورة الإشعار';return}
     t.disabled=true;t.textContent='جاري الإرسال...';
     try{await rpc('submit_payment',{lid:D.paysend,tok:S.tok[D.paysend],ref,receipt:payImg});closeSheet();toast('وصل إشعارك، إعلانك بينزل بعد التأكد من التحويل');await syncServer();U.view='mine';render()}
@@ -838,7 +870,7 @@ document.addEventListener('click',async e=>{
   if(D.payok){try{await rpc('admin_pay_decide',{pin:ADM,lid:D.payok,ok:D.v==='1'});toast(D.v==='1'?'تم نشر الإعلان ✓':'تم رفض الإشعار');syncServer();adminHome('pd')}catch(_){toast('تأكد من الإنترنت')}return}
   if(D.paycfg){const fee=+String($('#pcFee').value).replace(/[^\d٠-٩]/g,'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c))||0,acct=$('#pcAcct').value.trim(),nm=$('#pcName').value.trim();
     if(fee>0&&(!acct||!nm)){toast('اكتب رقم الحساب واسم صاحبه');return}
-    try{await rpc('admin_set_pay',{pin:ADM,fee,acct,acct_name:nm,note:$('#pcNote').value.trim()});toast(fee>0?'تم الحفظ. الإعلانات الجديدة تحتاج دفع قبل النشر':'تم الحفظ. الإعلانات تنزل بدون دفع')}catch(_){toast('تأكد من الإنترنت')}return}
+    try{await rpc('admin_set_pay',{pin:ADM,fee,acct,acct_name:nm,note:$('#pcNote').value.trim()});toast('تم الحفظ')}catch(_){toast('تأكد من الإنترنت')}return}
   if(D.sclear!==undefined){U.city='all';U.hood='';U.q='';U.bounds=null;U.mv=null;render();return}
   if(t.id==='sOpen'){searchSheet();return}
   if(D.sug){applySug(JSON.parse(D.sug));return}
@@ -897,7 +929,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classLi
 document.addEventListener('input',e=>{if(e.target.id==='q')drawSugs(e.target.value)});
 document.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'){const v=e.target.value.trim();applySug(v?{k:'q',q:v}:{k:'city',id:U.city==='all'?'pts':U.city})}if(e.target.id==='sOpen'&&e.key==='Enter')searchSheet()});
 window.diyarBack=()=>{if($('#sheet').classList.contains('on')){closeSheet();return true}if(U.view!=='home'){U.view='home';render();return true}return false};
-render();syncServer();setInterval(()=>{if(!$('#sheet').classList.contains('on'))syncServer()},120000);checkUnread();setInterval(checkUnread,60000);
+render();syncServer();setInterval(()=>{if(!$('#sheet').classList.contains('on'))syncServer()},120000);checkUnread();setInterval(checkUnread,60000);loadQuota();
 }
 </script>
 </body>
